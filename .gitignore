@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.bad
+*.dsc
+.DS_Store
+Thumbs.db
+
+# GitHub rejects single files > 100 MB (demo video is 166.7 MB)
+demo video/*.mp4

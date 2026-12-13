@@ -1,0 +1,16 @@
+segment_id,customer_gender,age_group
+1,Female,18-24
+2,Female,25-34
+3,Female,35-44
+4,Female,45-54
+5,Female,55+
+6,Male,18-24
+7,Male,25-34
+8,Male,35-44
+9,Male,45-54
+10,Male,55+
+11,Other,18-24
+12,Other,25-34
+13,Other,35-44
+14,Other,45-54
+15,Other,55+

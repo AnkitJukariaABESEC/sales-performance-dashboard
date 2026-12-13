@@ -1,0 +1,52 @@
+// ============================================================================
+// DAX Measures for Sales Performance Dashboard (.pbix)
+// ============================================================================
+
+Total Gross Sales =
+SUM(fact_sales[sales_amount])
+
+Total Orders =
+DISTINCTCOUNT(fact_sales[sales_id])
+
+Average Order Value =
+DIVIDE([Total Gross Sales], [Total Orders], 0)
+
+Total Discount =
+SUM(fact_sales[discount_amount])
+
+Total Net Sales =
+SUM(fact_sales[net_sales])
+
+Avg Discount Rate % =
+DIVIDE([Total Discount], [Total Gross Sales], 0)
+
+Prior Month Gross Sales =
+CALCULATE(
+    [Total Gross Sales],
+    DATEADD(dim_date[full_date], -1, MONTH)
+)
+
+MoM Sales Growth % =
+DIVIDE(
+    [Total Gross Sales] - [Prior Month Gross Sales],
+    [Prior Month Gross Sales],
+    BLANK()
+)
+
+Cumulative Gross Sales =
+CALCULATE(
+    [Total Gross Sales],
+    FILTER(
+        ALLSELECTED(dim_date[full_date]),
+        dim_date[full_date] <= MAX(dim_date[full_date])
+    )
+)
+
+Category Sales Rank =
+RANKX(
+    ALLSELECTED(dim_product[product_category]),
+    [Total Gross Sales],
+    ,
+    DESC,
+    DENSE
+)

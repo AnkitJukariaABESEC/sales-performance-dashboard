@@ -1,0 +1,41 @@
+{
+  "raw_row_count": 100000,
+  "clean_row_count": 90000,
+  "quarantined_row_count": 10000,
+  "raw_total_sales": 49515372.53,
+  "clean_total_sales": 49515372.53,
+  "sales_diff_pct": 0.0,
+  "raw_total_discount": 2242231.4,
+  "clean_total_discount": 2242231.4,
+  "clean_total_net_sales": 47273141.13,
+  "null_counts_by_col": {
+    "Sales_ID": 0,
+    "Product_Category": 0,
+    "Sales_Amount": 10000,
+    "Discount": 10000,
+    "Sales_Region": 0,
+    "Date_of_Sale": 0,
+    "Customer_Age": 10000,
+    "Customer_Gender": 10000,
+    "Sales_Representative": 0
+  },
+  "duplicate_full_rows": 0,
+  "duplicate_sales_ids": 0,
+  "invalid_date_count": 0,
+  "non_iso_format_count": 0,
+  "negative_sales_count": 0,
+  "zero_sales_count": 0,
+  "negative_discount_count": 0,
+  "discount_gt_sales_count": 0,
+  "negative_age_count": 0,
+  "date_min": "2024-01-01",
+  "date_max": "2024-09-10",
+  "dimension_counts": {
+    "dim_date": 254,
+    "dim_product": 24,
+    "dim_region": 35888,
+    "dim_customer_segment": 15,
+    "dim_sales_rep": 65370,
+    "fact_sales": 90000
+  }
+}

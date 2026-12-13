@@ -1,0 +1,24 @@
+{
+  "name": "Retail Executive Navy",
+  "dataColors": [
+    "#1F4E78",
+    "#2E75B6",
+    "#00A896",
+    "#F39C12",
+    "#E74C3C",
+    "#6C5CE7",
+    "#00B894",
+    "#636E72"
+  ],
+  "background": "#F5F7FA",
+  "foreground": "#1E293B",
+  "tableAccent": "#1F4E78",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#FFFFFF" } } }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#E2E8F0" } }, "radius": 8 }]
+      }
+    }
+  }
+}
