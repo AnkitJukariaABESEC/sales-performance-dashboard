@@ -1,6 +1,7 @@
 # Sales Performance Dashboard (Python • Oracle SQL • Power BI)
 
 End-to-end retail and e-commerce analytics project implementing **Project #1: Sales Performance Dashboard** on `sales_100k.csv` (100,000 raw records, Jan 2024 – Sep 2024).
+Demo video link--https://drive.google.com/drive/u/0/folders/1JBAeP7MLb9jsgMnWllum8bse_3g9lgqL
 
 ---
 
