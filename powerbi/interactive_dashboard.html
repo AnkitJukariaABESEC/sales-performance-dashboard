@@ -262,7 +262,7 @@ function render() {
     </div>
   `).join('');
 
-  // Regional Chart (supports drill-down when a single region_group is selected)
+  // Regional Chart (supports Drill-Down when a single region_group is selected)
   const drillLabel = document.getElementById('drillLabel');
   if (fReg !== 'ALL' && fCat === 'ALL' && fMon === 'ALL' && fGen === 'ALL' && DATA.top_localities[fReg]) {
     drillLabel.textContent = `Drilled into ${fReg} (Top 12 Localities)`;
@@ -308,3 +308,4 @@ render();
 </script>
 </body>
 </html>
+<!--  -->
