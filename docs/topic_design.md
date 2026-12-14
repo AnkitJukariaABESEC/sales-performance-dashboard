@@ -2,60 +2,58 @@
 
 **Project Topic:** Sales Performance Dashboard (`sales-performance-dashboard`)  
 **Domain (Appendix A):** Retail and E-Commerce  
-**Document Version:** 1.0  
+**Document Version:** 2.0 (Pure Synthetic Dataset Mode)
 
 ---
 
 ## 1. Organization Context & Data Source
-* **Context:** OmniRetail Commerce, a multi-category retail and e-commerce organization tracking line-level sales transactions across regional markets and sales representatives.
-* **Primary Source:** Existing raw dataset `data/raw/sales_100k.csv` (`100,000` raw transaction records spanning `2024-01-01` to `2024-09-10`, covering `24` product categories, `38,107` locality strings, and `71,060` sales representative names).
-* **Companion QA Test Batch:** To demonstrate automated detection and remediation of all 8+ controlled data-quality issue types (duplicates, bad dates, negative amounts, orphan foreign keys, inconsistent flags/casings, negative durations, and legitimately empty pending/cancelled statuses) without altering the primary `sales_100k.csv` figures used by the existing Power BI `.pbix`, `scripts/generate_data.py` generates a deterministic synthetic QA batch (`data/raw/qa_injected_batch.csv`) and raw lookup extracts alongside `reports/injected_issues_manifest.csv`.
+* **Context:** **OmniRetail Commerce**, a multi-channel retail and e-commerce enterprise operating across 5 geographic regions and 4 sales channels (`Online Web`, `Mobile App`, `Retail Store`, `Wholesale Partner`).
+* **Data Source Decision (Section 3b):** Uses a **100% reproducible synthetic relational dataset** (`scripts/generate_data.py`, `RANDOM_SEED = 42`) spanning **24 months (`2024-01-01` to `2025-12-31`)** with `15,000` base orders (`15,150` raw rows after duplicate injection) across interconnected raw CSV tables in `data/raw/` and 10 controlled data-quality issue types. Synthetic generation was chosen over public CSVs to guarantee multi-table referential relationships, realistic driver correlations, seasonality, order lifecycle statuses (`Completed`, `Returned`, `Pending`, `Cancelled`), and exact manifest-based QA verification.
 
 ---
 
 ## 2. Primary Entity & Fact Grain
-* **Primary Entity:** Retail Sales Transaction (`FACT_SALES`).
-* **Fact Grain:** One row in `FACT_SALES` represents **one validated retail sales transaction (`sales_id`)** on a specific calendar date, for one product category, in one regional locality, sold by one sales representative to one customer segment.
-* **Secondary Event / Audit Grain:** `STG_SALES_RAW` (and `quarantined_null_rows.csv` / `qa_injected_batch.csv`) captures raw ingestion records including incomplete, pending/cancelled, or quarantined transactions before business filtering.
+* **Primary Entity:** Retail Sales Order Transaction (`FACT_SALES`).
+* **Fact Grain:** One row in `FACT_SALES` represents **one validated retail sales order (`sales_id`)** linked to an order date, ship date (nullable for Pending/Cancelled), product, region/channel, customer segment, and sales representative.
+* **Secondary / Staging Entity:** `STG_SALES_RAW` captures all raw incoming records including duplicates, malformed records, and legitimately empty Pending/Cancelled orders prior to cleaning.
 
 ---
 
 ## 3. Outcomes Analyzed
-1. **`sales_amount` (Gross Sales):** Primary transaction revenue before promotional deductions (`$100.01` to `$1,000.00`).
-2. **`discount_amount`:** Promotional currency deduction applied to the order (`$0.00` to `$50.00`).
-3. **`net_sales`:** Realized revenue after discount (`sales_amount - discount_amount`).
-4. **`discount_rate_pct`:** Discount intensity (`discount_amount / sales_amount * 100`).
-5. **`order_status` (in QA/staging lifecycle):** Completed vs. Pending/Cancelled/Returned exceptions (ensuring legitimately empty outcome fields are retained without inflating revenue).
+1. **`gross_sales` (`unit_price * quantity`):** Gross order revenue before promotional discounts.
+2. **`discount_amount`:** Promotional deduction applied when `is_promo_applied = True`.
+3. **`net_sales`:** Realized revenue (`gross_sales - discount_amount`) for Completed orders (`0` / `NULL` for non-fulfilled orders).
+4. **`order_status` & `return_rate_pct`:** Lifecycle outcomes (`Completed`, `Returned`, `Pending`, `Cancelled`), with `Returned` orders (~6%) and `Pending`/`Cancelled` orders (~8%) modeled realistically.
+5. **`fulfillment_days`:** Delivery lead time (`ship_date - order_date`) for fulfilled orders.
 
 ---
 
 ## 4. Interconnected Tables (6-Table Star Schema + Staging)
-1. **`FACT_SALES`** (Fact): `sales_id` (PK), `date_key` (FK), `product_id` (FK), `region_id` (FK), `segment_id` (FK), `rep_id` (FK), `sales_amount`, `discount_amount`, `net_sales`, `customer_age`, `order_status`.
-2. **`DIM_DATE`** (Dimension): `date_key` (PK, `YYYYMMDD`), `full_date`, `year_num`, `quarter_num`, `month_num`, `month_name`, `year_month`, `day_of_week`, `is_weekend`.
-3. **`DIM_PRODUCT`** (Dimension): `product_id` (PK), `product_category` (`24` categories), `category_tier`.
-4. **`DIM_REGION`** (Dimension): `region_id` (PK), `sales_region` (locality), `region_group` (`North`, `South`, `East`, `West`, `Lake`, `Port`, `New`, `Other`).
-5. **`DIM_CUSTOMER_SEGMENT`** (Dimension): `segment_id` (PK), `customer_gender` (`Male`, `Female`, `Other`), `age_group` (`18-24`, `25-34`, `35-44`, `45-54`, `55+`).
-6. **`DIM_SALES_REP`** (Dimension): `rep_id` (PK), `sales_representative`.
-7. **`STG_SALES_RAW`** (Staging / Exception Table): Raw uncleaned ingestion audit table.
+1. **`FACT_SALES`** (Fact): `sales_id` (PK), `order_date_key` (FK -> `DIM_DATE`), `ship_date_key` (FK -> `DIM_DATE`, nullable), `product_id` (FK), `region_id` (FK), `segment_id` (FK), `rep_id` (FK), `quantity`, `unit_price`, `gross_sales`, `discount_amount`, `net_sales`, `is_promo_applied`, `order_status`, `fulfillment_days`.
+2. **`DIM_DATE`** (Role-Playing Dimension for Order Date & Ship Date): `date_key` (PK, `YYYYMMDD`), `full_date`, `year_num`, `quarter_num`, `month_num`, `month_name`, `year_month`, `day_of_week`, `is_weekend`.
+3. **`DIM_PRODUCT`** (Dimension): `product_id` (PK), `product_name`, `product_category`, `sub_category`, `base_unit_price`, `unit_cost`.
+4. **`DIM_REGION`** (Dimension): `region_id` (PK), `region_name` (`North`, `South`, `East`, `West`, `Central`), `state_or_city`, `sales_channel` (`Online Web`, `Mobile App`, `Retail Store`, `Wholesale Partner`).
+5. **`DIM_CUSTOMER_SEGMENT`** (Dimension): `segment_id` (PK), `segment_name` (`Consumer`, `Corporate`, `VIP Loyalty`), `customer_gender` (`Male`, `Female`, `Other`), `age_group` (`18-24`, `25-34`, `35-44`, `45-54`, `55+`).
+6. **`DIM_SALES_REP`** (Dimension): `rep_id` (PK), `sales_representative`, `rep_tier` (`Senior`, `Mid-Level`, `Associate`).
+7. **`STG_SALES_RAW`** (Staging / Exception Table): Raw ingested orders prior to validation.
 
 ---
 
 ## 5. Slicing Dimensions
 * **Time:** `year_num`, `quarter_num`, `year_month`, `full_date`, `is_weekend`
-* **Category:** `product_category` (24 categories)
-* **Geography:** `region_group` -> `sales_region` (hierarchical drill-down)
-* **Segment:** `customer_gender`, `age_group`
-* **People:** `sales_representative`
+* **Category:** `product_category` -> `sub_category` -> `product_name`
+* **Geography & Channel:** `region_name` -> `state_or_city`, `sales_channel`
+* **Segment:** `segment_name`, `customer_gender`, `age_group`
+* **People:** `rep_tier`, `sales_representative`
 
 ---
 
 ## 6. Realistic Drivers, Noise & Seasonality
-1. **Calendar-Day Effect:** Shorter months (February, 29 days in 2024) exhibit lower monthly totals (`-6.52%` MoM) than 31-day months (March, July, August).
-2. **Partial-Month Cutoff:** September 2024 spans only `2024-09-01` to `2024-09-10` (10 days), driving a sharp nominal drop (`-67.60%` MoM) while daily run-rate remains stable.
-3. **Category Mix & Basket Size:** 24 categories distribute revenue evenly (`~4.0%–4.3%` share each), with `Movies` leading slightly via higher AOV (`$555.81`).
-4. **Discount Intensity:** Independent uniform discount (`$0–$50`, `~4.53%` of gross sales) creates predictable gross-to-net spread.
-5. **Age-Band Span:** The `55+` cohort covers ages `55–69` (15-year width vs 10-year width for `25-34`, `35-44`, `45-54`), generating higher segment volume despite stable AOV (`~$543–$555`).
-6. **Upstream ETL Noise:** `10.0%` (`10,000` rows) in `sales_100k.csv` lack all four monetary/demographic values simultaneously.
+1. **Q4 Holiday & Back-to-School Seasonality:** Order volume and basket size peak in **November–December (`+30%` uplift)** and **March/August (`+12%` uplift)**, while **February (`-12%`)** dips.
+2. **Channel & Segment Economics:** `Wholesale Partner` and `VIP Loyalty` orders carry higher quantities (`2–6` units) and higher AOV than `Mobile App` orders.
+3. **Promo Discount & Return Dynamics:** Promotional orders (`is_promo_applied = True`, `~38%` of orders) apply `8%–22%` discounts (`Electronics` and `Apparel` run steeper promos); `Apparel` and `Footwear` exhibit higher return rates (`~9–11%`) than `Groceries`/`Books` (`~3–4%`).
+4. **Rep Experience Effect:** `Senior` representatives close higher-ticket Corporate/VIP orders with faster fulfillment coordination.
+5. **Random Gaussian & Uniform Noise:** Natural transaction-level jitter prevents deterministic linearity.
 
 ---
 
@@ -63,36 +61,28 @@
 
 | # | KPI | Formula | Numerator | Denominator | Period |
 |---:|---|---|---|---|---|
-| 1 | **Total Gross Sales** | `SUM(sales_amount)` | Sum of valid gross sales | — (Count/Sum) | Selected period |
-| 2 | **Total Net Sales** | `SUM(sales_amount - discount_amount)` | Sum of net realized sales | — (Count/Sum) | Selected period |
-| 3 | **Total Orders** | `COUNT(DISTINCT sales_id)` | Distinct valid orders | — (Count) | Selected period |
-| 4 | **Average Order Value (AOV)** | `SUM(sales_amount) / NULLIF(COUNT(DISTINCT sales_id), 0)` | Total Gross Sales | Total Orders | Selected period |
-| 5 | **Total Discount** | `SUM(discount_amount)` | Sum of discounts granted | — (Count/Sum) | Selected period |
-| 6 | **Average Discount Rate (%)** | `SUM(discount_amount) / NULLIF(SUM(sales_amount), 0) * 100` | Total Discount | Total Gross Sales | Selected period |
-| 7 | **Net-to-Gross Retention (%)** | `SUM(net_sales) / NULLIF(SUM(sales_amount), 0) * 100` | Total Net Sales | Total Gross Sales | Selected period |
-| 8 | **MoM Sales Growth (%)** | `(Current_Month - Prior_Month) / NULLIF(Prior_Month, 0) * 100` | Monthly Gross Sales Delta | Prior Month Gross Sales | Monthly |
-| 9 | **Top-10 Category Share (%)** | `SUM(Top10_Sales) / NULLIF(Total_Gross_Sales, 0) * 100` | Top 10 Categories Sales | Total Gross Sales | Selected period |
-| 10 | **Daily Run-Rate Sales** | `SUM(sales_amount) / NULLIF(COUNT(DISTINCT date_key), 0)` | Total Gross Sales | Active Selling Days | Selected period |
+| 1 | **Total Gross Sales** | `SUM(CASE WHEN order_status = 'Completed' THEN gross_sales ELSE 0 END)` | Gross sales of Completed orders | — | Selected period |
+| 2 | **Total Net Sales** | `SUM(CASE WHEN order_status = 'Completed' THEN net_sales ELSE 0 END)` | Net sales of Completed orders | — | Selected period |
+| 3 | **Total Valid Orders** | `COUNT(DISTINCT sales_id)` | All retained orders (`Completed`, `Returned`, `Pending`, `Cancelled`) | — | Selected period |
+| 4 | **Completed Order Rate (%)** | `COUNT(Completed) / NULLIF(COUNT(*), 0) * 100` | Completed orders | Total valid orders | Selected period |
+| 5 | **Return Rate (%)** | `COUNT(Returned) / NULLIF(COUNT(Completed + Returned), 0) * 100` | Returned orders | Fulfilled (`Completed + Returned`) orders | Selected period |
+| 6 | **Average Order Value (AOV)** | `SUM(Completed gross_sales) / NULLIF(COUNT(Completed), 0)` | Completed Gross Sales | Completed order count | Selected period |
+| 7 | **Average Discount Rate (%)** | `SUM(Completed discount) / NULLIF(SUM(Completed gross_sales), 0) * 100` | Completed Discount | Completed Gross Sales | Selected period |
+| 8 | **Average Fulfillment Days** | `AVG(fulfillment_days)` (where not null) | Sum of `(ship_date - order_date)` | Fulfilled orders with valid ship date | Selected period |
+| 9 | **MoM Net Sales Growth (%)** | `(Net_t - Net_{t-1}) / NULLIF(Net_{t-1}, 0) * 100` | Monthly Net Sales Delta | Prior Month Net Sales | Calendar Month |
+| 10 | **Top-3 Category Share (%)** | `SUM(Top3_Net_Sales) / NULLIF(Total_Net_Sales, 0) * 100` | Net sales of Top 3 Categories | Total Net Sales | Selected period |
 
 ---
 
 ## 8. Topic-Specific Techniques (Appendix A — Retail & E-Commerce)
-* Star-schema dimensional modeling (`FACT_SALES` + 5 dimensions)
-* Gross-vs-Net discount margin analysis
-* Window-function time-series tracking (`LAG()` MoM growth, `SUM() OVER` cumulative revenue)
-* Top-N & Bottom-N ranking (`RANK()`, `DENSE_RANK()`, `ROW_NUMBER()`)
-* Pareto / category concentration analysis via CTEs
-* Geographic hierarchy drill-down (`region_group -> sales_region`)
-* Cross-tool numerical reconciliation (`<= 0.1%` variance across Raw CSV, Cleaned CSV, SQL, Power BI, and Streamlit)
+* Star-schema modeling with role-playing `DIM_DATE` (`order_date_key` and `ship_date_key`)
+* Order lifecycle separation (retaining `Pending`/`Cancelled` without computing outcome revenue on them)
+* Window-function time-series (`LAG()` MoM growth, `SUM() OVER` cumulative sales) across 24 months
+* Category & rep ranking (`RANK()`, `DENSE_RANK()`, `ROW_NUMBER()`) and Pareto concentration via CTEs
+* Cross-tool reconciliation (`<= 0.1%` variance across Cleaned CSV, SQL, Power BI DAX, and Streamlit)
 
 ---
 
-## 9. Data-Source Decision (Section 3)
-* **Benchmarked Public Datasets:** Evaluated UCI Online Retail (`541,909` rows, `CC BY 4.0`), Kaggle Brazilian E-Commerce by Olist (`~99,441` orders, `CC BY-NC-SA 4.0`), and Sample Superstore (`~9,994` rows).
-* **Selected Strategy (Hybrid):** Retain the user-supplied `data/raw/sales_100k.csv` (`100,000` rows, `$49,515,372.53` gross sales) as the **authoritative production raw dataset** so all existing Power BI `.pbix`, Oracle FreeSQL screenshots, and demo deliverables stay 100% synchronized. Pair it with `scripts/generate_data.py` (fixed seed `42`) to emit normalized raw lookup extracts and a deterministic 500-row QA batch (`data/raw/qa_injected_batch.csv`) exercising all 10 data-quality injection rules documented in `reports/injected_issues_manifest.csv`.
-
----
-
-## 10. Ethics & Privacy Notes
-* `sales_100k.csv` uses UUID transaction keys (`Sales_ID`), synthetic/Faker names (`Sales_Representative`, `Sales_Region`), and generalized demographic bands (`Customer_Age`, `Customer_Gender`). No real PII, financial card numbers, or home addresses exist in this project.
-* Customer demographic attributes (`customer_gender`, `age_group`) are analyzed strictly at aggregate segment level for merchandising and UX insights—never for automated individual profiling or discriminatory pricing.
+## 9. Ethics & Privacy Notes
+* 100% synthetic data generated programmatically with `RANDOM_SEED = 42`. No real customer names, card numbers, emails, or personal records exist anywhere in the repository.
+* Demographic attributes (`customer_gender`, `age_group`) are used strictly for aggregate merchandising/segment analysis.

@@ -1,24 +1,23 @@
 # Star Schema and ER Diagram Documentation
 
-## 1. Star Schema Design Overview
-The analytical warehouse follows a classic **Star Schema** centered on `FACT_SALES` (`90,000` rows) connected to five conformed dimension tables via `1-to-Many` surrogate foreign keys, plus an audit staging table (`STG_SALES_RAW`). The standalone Mermaid ER definition is stored in `docs/er_diagram.mmd`.
+## 1. Star Schema Overview
+The synthetic OmniRetail warehouse follows a **Star Schema** centered on `FACT_SALES` (`14,755` validated orders across `2024–2025`), linked to five dimension tables including **role-playing `DIM_DATE`** (`order_date_key` and nullable `ship_date_key`), plus `STG_SALES_RAW` for raw ingestion auditing. See `docs/er_diagram.mmd` for the Mermaid ER source.
 
 ---
 
 ## 2. Fact Grain and Relationships
-* **Fact Grain (`FACT_SALES`):** One row equals **one validated retail sales transaction** (`sales_id`).
+* **Fact Grain (`FACT_SALES`):** One row = **one validated retail sales order (`sales_id`)** across `Completed`, `Returned`, `Pending`, or `Cancelled` lifecycle states.
 * **Relationships (`1` Dimension -> `Many` Fact):**
-  * `DIM_DATE(date_key)` 1:N `FACT_SALES(date_key)` — Calendar attributes (`year_num`, `quarter_num`, `month_num`, `year_month`, `is_weekend`).
-  * `DIM_PRODUCT(product_id)` 1:N `FACT_SALES(product_id)` — `24` canonical product categories.
-  * `DIM_REGION(region_id)` 1:N `FACT_SALES(region_id)` — `35,888` locality strings mapped to `8` geographic `region_group` buckets (`North`, `South`, `East`, `West`, `Lake`, `Port`, `New`, `Other`).
-  * `DIM_CUSTOMER_SEGMENT(segment_id)` 1:N `FACT_SALES(segment_id)` — `15` segments (`3` genders x `5` age brackets).
-  * `DIM_SALES_REP(rep_id)` 1:N `FACT_SALES(rep_id)` — `65,370` sales representatives.
+  * `DIM_DATE(date_key)` 1:N `FACT_SALES(order_date_key)` (Required order date)
+  * `DIM_DATE(date_key)` 1:N `FACT_SALES(ship_date_key)` (Role-playing ship date; NULL for `Pending`/`Cancelled` or invalid negative durations)
+  * `DIM_PRODUCT(product_id)` 1:N `FACT_SALES(product_id)` (`40` products across `8` categories)
+  * `DIM_REGION(region_id)` 1:N `FACT_SALES(region_id)` (`100` region/city/channel combinations across `5` regions and `4` channels)
+  * `DIM_CUSTOMER_SEGMENT(segment_id)` 1:N `FACT_SALES(segment_id)` (`45` segments across `Consumer`/`Corporate`/`VIP Loyalty`, `3` genders, `5` age groups)
+  * `DIM_SALES_REP(rep_id)` 1:N `FACT_SALES(rep_id)` (`30` reps across `Senior`/`Mid-Level`/`Associate` tiers)
 
 ---
 
-## 3. Recreating the Diagram in draw.io (app.diagrams.net)
-1. Open **https://app.diagrams.net** (draw.io) -> **Create New Diagram -> Blank Diagram**.
-2. Click **`+` (Insert) -> Advanced -> Mermaid...** (or **Arrange -> Insert -> Advanced -> Mermaid**).
-3. Copy the entire contents of `docs/er_diagram.mmd` and paste it into the Mermaid dialog, then click **Insert**.
-4. Alternatively, use **Entity Relation** shapes (`Table` blocks from the left **Entity Relation** shape library): place `FACT_SALES` in the center (fill `#1F4E78` header), surround it with the 5 `DIM_*` tables, and draw `1-to-Many` crow's-foot connectors on `date_key`, `product_id`, `region_id`, `segment_id`, and `rep_id`.
-5. Export as **PNG/SVG** (`File -> Export as`) for presentations or reports.
+## 3. Recreating in draw.io (app.diagrams.net)
+1. Open **https://app.diagrams.net** -> **Create New Diagram -> Blank Diagram**.
+2. Click **`+` -> Advanced -> Mermaid...**, paste `docs/er_diagram.mmd`, and click **Insert**.
+3. Style `FACT_SALES` in Navy (`#1F4E78`) and arrange the 5 dimension tables radially around it, labeling the two role-playing links from `DIM_DATE` (`order_date_key` and `ship_date_key`).

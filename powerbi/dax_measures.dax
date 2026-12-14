@@ -1,73 +1,82 @@
 // ============================================================================
-// DAX Measures for 3-Page Sales Performance Dashboard (.pbix)
+// DAX Measures for 3-Page Synthetic Sales Performance Dashboard (.pbix)
 // ============================================================================
 
-Total Gross Sales =
-SUM(fact_sales[sales_amount])
-
-Total Net Sales =
-SUM(fact_sales[net_sales])
-
-Total Orders =
+Total Valid Orders =
 DISTINCTCOUNT(fact_sales[sales_id])
 
-Average Order Value =
-DIVIDE([Total Gross Sales], [Total Orders], 0)
+Completed Orders =
+CALCULATE(
+    DISTINCTCOUNT(fact_sales[sales_id]),
+    fact_sales[order_status] = "Completed"
+)
 
-Median Order Value =
-MEDIAN(fact_sales[sales_amount])
+Returned Orders =
+CALCULATE(
+    DISTINCTCOUNT(fact_sales[sales_id]),
+    fact_sales[order_status] = "Returned"
+)
+
+Completed Order Rate % =
+DIVIDE([Completed Orders], [Total Valid Orders], 0)
+
+Return Rate % =
+VAR FulfilledOrders =
+    CALCULATE(
+        DISTINCTCOUNT(fact_sales[sales_id]),
+        fact_sales[order_status] IN {"Completed", "Returned"}
+    )
+RETURN
+DIVIDE([Returned Orders], FulfilledOrders, 0)
+
+Total Gross Sales =
+CALCULATE(
+    SUM(fact_sales[gross_sales]),
+    fact_sales[order_status] = "Completed"
+)
+
+Total Net Sales =
+CALCULATE(
+    SUM(fact_sales[net_sales]),
+    fact_sales[order_status] = "Completed"
+)
 
 Total Discount =
-SUM(fact_sales[discount_amount])
+CALCULATE(
+    SUM(fact_sales[discount_amount]),
+    fact_sales[order_status] = "Completed"
+)
+
+Average Order Value =
+DIVIDE([Total Gross Sales], [Completed Orders], 0)
 
 Avg Discount Rate % =
 DIVIDE([Total Discount], [Total Gross Sales], 0)
 
-Net Retention % =
-DIVIDE([Total Net Sales], [Total Gross Sales], 0)
-
-Active Selling Days =
-DISTINCTCOUNT(fact_sales[date_key])
-
-Daily Run-Rate Sales =
-DIVIDE([Total Gross Sales], [Active Selling Days], 0)
-
-Prior Month Gross Sales =
+Avg Fulfillment Days =
 CALCULATE(
-    [Total Gross Sales],
+    AVERAGE(fact_sales[fulfillment_days]),
+    fact_sales[order_status] IN {"Completed", "Returned"}
+)
+
+Prior Month Net Sales =
+CALCULATE(
+    [Total Net Sales],
     DATEADD(dim_date[full_date], -1, MONTH)
 )
 
-MoM Sales Growth % =
+MoM Net Sales Growth % =
 DIVIDE(
-    [Total Gross Sales] - [Prior Month Gross Sales],
-    [Prior Month Gross Sales],
+    [Total Net Sales] - [Prior Month Net Sales],
+    [Prior Month Net Sales],
     BLANK()
 )
 
-Cumulative Gross Sales =
-CALCULATE(
-    [Total Gross Sales],
-    FILTER(
-        ALLSELECTED(dim_date[full_date]),
-        dim_date[full_date] <= MAX(dim_date[full_date])
-    )
-)
-
-Category Sales Rank =
-RANKX(
-    ALLSELECTED(dim_product[product_category]),
-    [Total Gross Sales],
-    ,
-    DESC,
-    DENSE
-)
-
-Top 10 Categories Share % =
-VAR Top10Sales =
+Top 3 Categories Net Sales Share % =
+VAR Top3Sales =
     CALCULATE(
-        [Total Gross Sales],
-        TOPN(10, ALLSELECTED(dim_product[product_category]), [Total Gross Sales], DESC)
+        [Total Net Sales],
+        TOPN(3, ALLSELECTED(dim_product[product_category]), [Total Net Sales], DESC)
     )
 RETURN
-DIVIDE(Top10Sales, [Total Gross Sales], 0)
+DIVIDE(Top3Sales, [Total Net Sales], 0)

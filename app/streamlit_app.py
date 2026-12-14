@@ -1,4 +1,4 @@
-"""Interactive Sales Performance Dashboard built with Streamlit and Plotly."""
+"""Interactive Streamlit Dashboard for Synthetic Sales Performance Analytics (2024–2025)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 
 @st.cache_data
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame | None]:
-    """Load cleaned Star Schema CSVs from data/clean/ using relative paths."""
+    """Load cleaned synthetic Star Schema CSVs from data/clean/ via relative paths."""
     fact = pd.read_csv(CLEAN_DIR / "fact_sales.csv")
     dim_date = pd.read_csv(CLEAN_DIR / "dim_date.csv")
     dim_prod = pd.read_csv(CLEAN_DIR / "dim_product.csv")
@@ -31,7 +31,7 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame | None]:
     dim_rep = pd.read_csv(CLEAN_DIR / "dim_sales_rep.csv")
 
     df = (
-        fact.merge(dim_date, on="date_key", how="left")
+        fact.merge(dim_date, left_on="order_date_key", right_on="date_key", how="left")
         .merge(dim_prod, on="product_id", how="left")
         .merge(dim_reg, on="region_id", how="left")
         .merge(dim_seg, on="segment_id", how="left")
@@ -45,11 +45,10 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame | None]:
 
 
 def main() -> None:
-    st.title("Sales Performance Dashboard — Retail & E-Commerce")
+    st.title("Sales Performance Dashboard — OmniRetail Commerce")
     st.caption(
-        "Data Source: Cleaned Star Schema derived from `data/raw/sales_100k.csv` "
-        "(synthetic/Faker-style retail dataset, Jan 1 – Sep 10, 2024; "
-        "90,000 validated orders after quarantining 10,000 incomplete null rows)."
+        "Data Source: Cleaned 24-month synthetic Star Schema (`data/clean/`, `RANDOM_SEED = 42`, "
+        "Jan 2024 – Dec 2025; 14,755 validated orders across Completed, Returned, Pending, and Cancelled statuses)."
     )
 
     df, dq_df = load_data()
@@ -67,7 +66,7 @@ def main() -> None:
     min_date = df["full_date"].min().date()
     max_date = df["full_date"].max().date()
     date_range = st.sidebar.date_input(
-        "Date Range",
+        "Order Date Range",
         value=(min_date, max_date),
         min_value=min_date,
         max_value=max_date,
@@ -77,225 +76,253 @@ def main() -> None:
     else:
         start_dt, end_dt = pd.Timestamp(min_date), pd.Timestamp(max_date)
 
-    regions = sorted(df["region_group"].dropna().unique().tolist())
-    sel_regions = st.sidebar.multiselect("Region Group", regions, default=regions)
+    regions = sorted(df["region_name"].dropna().unique().tolist())
+    sel_regions = st.sidebar.multiselect("Region", regions, default=regions)
+
+    channels = sorted(df["sales_channel"].dropna().unique().tolist())
+    sel_channels = st.sidebar.multiselect("Sales Channel", channels, default=channels)
 
     categories = sorted(df["product_category"].dropna().unique().tolist())
     sel_categories = st.sidebar.multiselect("Product Category", categories, default=categories)
 
-    genders = sorted(df["customer_gender"].dropna().unique().tolist())
-    sel_genders = st.sidebar.multiselect("Customer Gender", genders, default=genders)
+    segments = sorted(df["segment_name"].dropna().unique().tolist())
+    sel_segments = st.sidebar.multiselect("Customer Segment", segments, default=segments)
 
-    age_order = ["18-24", "25-34", "35-44", "45-54", "55+"]
-    age_groups = [a for a in age_order if a in df["age_group"].unique()]
-    sel_ages = st.sidebar.multiselect("Age Group", age_groups, default=age_groups)
+    statuses = sorted(df["order_status"].dropna().unique().tolist())
+    sel_statuses = st.sidebar.multiselect("Order Status", statuses, default=statuses)
 
     filtered = df[
         (df["full_date"] >= start_dt)
         & (df["full_date"] <= end_dt)
-        & (df["region_group"].isin(sel_regions))
+        & (df["region_name"].isin(sel_regions))
+        & (df["sales_channel"].isin(sel_channels))
         & (df["product_category"].isin(sel_categories))
-        & (df["customer_gender"].isin(sel_genders))
-        & (df["age_group"].isin(sel_ages))
+        & (df["segment_name"].isin(sel_segments))
+        & (df["order_status"].isin(sel_statuses))
     ].copy()
 
     if filtered.empty:
-        st.warning("No transactions match your current filter selection. Adjust one or more sidebar filters.")
+        st.warning("No orders match your current filter selection. Adjust one or more sidebar filters.")
         st.stop()
 
     # ---------------- Dynamic KPI Computation ----------------
     total_orders = int(filtered["sales_id"].nunique())
-    gross_sales = float(filtered["sales_amount"].sum())
-    net_sales = float(filtered["net_sales"].sum())
-    total_discount = float(filtered["discount_amount"].sum())
-    aov = gross_sales / total_orders if total_orders else 0.0
-    disc_rate = (total_discount / gross_sales * 100.0) if gross_sales else 0.0
-    active_days = int(filtered["date_key"].nunique())
-    daily_run_rate = gross_sales / active_days if active_days else 0.0
+    completed = filtered[filtered["order_status"] == "Completed"]
+    returned = filtered[filtered["order_status"] == "Returned"]
+    fulfilled_cnt = int(len(completed) + len(returned))
+
+    net_sales = float(completed["net_sales"].sum()) if not completed.empty else 0.0
+    gross_sales = float(completed["gross_sales"].sum()) if not completed.empty else 0.0
+    discount_sum = float(completed["discount_amount"].sum()) if not completed.empty else 0.0
+    aov = gross_sales / len(completed) if len(completed) else 0.0
+    return_rate = (len(returned) / fulfilled_cnt * 100.0) if fulfilled_cnt else 0.0
+    disc_rate = (discount_sum / gross_sales * 100.0) if gross_sales else 0.0
+    avg_days = float(filtered["fulfillment_days"].dropna().mean()) if filtered["fulfillment_days"].notna().any() else 0.0
 
     k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Total Gross Sales", f"${gross_sales:,.2f}")
-    k2.metric("Total Net Sales", f"${net_sales:,.2f}")
-    k3.metric("Total Orders", f"{total_orders:,}")
-    k4.metric("Average Order Value", f"${aov:,.2f}")
-    k5.metric("Avg Discount Rate", f"{disc_rate:.2f}%", f"Daily Run-Rate: ${daily_run_rate:,.0f}")
+    k1.metric("Completed Net Sales", f"${net_sales:,.2f}")
+    k2.metric("Completed Gross Sales", f"${gross_sales:,.2f}")
+    k3.metric("Total Valid Orders", f"{total_orders:,}", f"{len(completed):,} Completed")
+    k4.metric("Average Order Value", f"${aov:,.2f}", f"Discount: {disc_rate:.2f}%")
+    k5.metric("Fulfilled Return Rate", f"{return_rate:.2f}%", f"Avg Ship: {avg_days:.2f} days")
 
     # ---------------- Dynamic Insights Callout ----------------
-    cat_totals = (
-        filtered.groupby("product_category", as_index=False)["sales_amount"]
-        .sum()
-        .sort_values("sales_amount", ascending=False)
-    )
-    top_cat = cat_totals.iloc[0]["product_category"]
-    top_cat_val = cat_totals.iloc[0]["sales_amount"]
-    top_cat_share = (top_cat_val / gross_sales * 100.0) if gross_sales else 0.0
+    if not completed.empty:
+        cat_totals = (
+            completed.groupby("product_category", as_index=False)["net_sales"]
+            .sum()
+            .sort_values("net_sales", ascending=False)
+        )
+        top_cat = cat_totals.iloc[0]["product_category"]
+        top_cat_val = float(cat_totals.iloc[0]["net_sales"])
+        top_cat_share = (top_cat_val / net_sales * 100.0) if net_sales else 0.0
 
-    reg_totals = (
-        filtered.groupby("region_group", as_index=False)["sales_amount"]
-        .sum()
-        .sort_values("sales_amount", ascending=False)
-    )
-    top_reg = reg_totals.iloc[0]["region_group"]
-    top_reg_val = reg_totals.iloc[0]["sales_amount"]
+        chan_totals = (
+            completed.groupby("sales_channel", as_index=False)["net_sales"]
+            .sum()
+            .sort_values("net_sales", ascending=False)
+        )
+        top_chan = chan_totals.iloc[0]["sales_channel"]
+        top_chan_val = float(chan_totals.iloc[0]["net_sales"])
 
-    monthly = (
-        filtered.groupby(["year_num", "month_num", "year_month"], as_index=False)
-        .agg(gross_sales=("sales_amount", "sum"), net_sales=("net_sales", "sum"), orders=("sales_id", "count"))
-        .sort_values(["year_num", "month_num"])
-    )
-    peak_month_row = monthly.loc[monthly["gross_sales"].idxmax()]
+        monthly = (
+            completed.groupby(["year_num", "month_num", "year_month"], as_index=False)
+            .agg(net_sales=("net_sales", "sum"), gross_sales=("gross_sales", "sum"), orders=("sales_id", "count"))
+            .sort_values(["year_num", "month_num"])
+        )
+        peak_row = monthly.loc[monthly["net_sales"].idxmax()]
 
-    st.info(
-        f"**Dynamic Insights (Filtered Selection):** Across **{total_orders:,}** orders, "
-        f"**{top_cat}** leads all categories with **${top_cat_val:,.2f}** (**{top_cat_share:.2f}%** share), "
-        f"**{peak_month_row['year_month']}** is the peak month (**${peak_month_row['gross_sales']:,.2f}**), "
-        f"and **{top_reg}** leads geographic groups (**${top_reg_val:,.2f}**)."
-    )
+        st.info(
+            f"**Dynamic Insights (Synthetic Filtered View):** Across **{total_orders:,}** valid orders "
+            f"(**{len(completed):,}** Completed), **{top_cat}** leads categories with **${top_cat_val:,.2f}** Net Sales "
+            f"(**{top_cat_share:.2f}%** share), **{peak_row['year_month']}** is the peak month "
+            f"(**${peak_row['net_sales']:,.2f}**), and **{top_chan}** leads channels (**${top_chan_val:,.2f}**)."
+        )
+    else:
+        cat_totals = pd.DataFrame(columns=["product_category", "net_sales"])
+        monthly = pd.DataFrame(columns=["year_month", "net_sales", "gross_sales", "orders"])
+        st.info(
+            f"**Dynamic Insights:** Selection contains **{total_orders:,}** non-completed orders "
+            f"(no realized Completed Net Sales under current status filter)."
+        )
 
     # ---------------- Section Views ----------------
     if section == "Overview":
         c1, c2 = st.columns(2)
         with c1:
-            fig_trend = px.bar(
-                monthly,
-                x="year_month",
-                y=["gross_sales", "net_sales"],
-                barmode="group",
-                title="Monthly Gross vs Net Sales Trend",
-                labels={"value": "Sales ($)", "year_month": "Month", "variable": "Metric"},
-                color_discrete_sequence=["#1F4E78", "#00A896"],
-            )
-            st.plotly_chart(fig_trend, width="stretch")
+            if not monthly.empty:
+                fig_trend = px.line(
+                    monthly,
+                    x="year_month",
+                    y=["gross_sales", "net_sales"],
+                    markers=True,
+                    title="Monthly Completed Gross vs Net Sales Trend",
+                    labels={"value": "Sales ($)", "year_month": "Month", "variable": "Metric"},
+                    color_discrete_sequence=["#1F4E78", "#00A896"],
+                )
+                st.plotly_chart(fig_trend, width="stretch")
+            else:
+                st.info("Select `Completed` status to view realized monthly revenue trends.")
         with c2:
-            top10 = cat_totals.head(10).sort_values("sales_amount", ascending=True)
-            fig_top10 = px.bar(
-                top10,
-                x="sales_amount",
-                y="product_category",
-                orientation="h",
-                title="Top 10 Product Categories by Gross Sales",
-                labels={"sales_amount": "Gross Sales ($)", "product_category": "Category"},
-                color_discrete_sequence=["#2E75B6"],
-            )
-            st.plotly_chart(fig_top10, width="stretch")
+            if not cat_totals.empty:
+                fig_cat = px.bar(
+                    cat_totals.sort_values("net_sales", ascending=True),
+                    x="net_sales",
+                    y="product_category",
+                    orientation="h",
+                    title="Completed Net Sales by Product Category",
+                    labels={"net_sales": "Net Sales ($)", "product_category": "Category"},
+                    color_discrete_sequence=["#2E75B6"],
+                )
+                st.plotly_chart(fig_cat, width="stretch")
+            else:
+                st.info("Select `Completed` status to view category Net Sales.")
 
         c3, c4 = st.columns(2)
         with c3:
-            fig_reg = px.bar(
-                reg_totals,
-                x="region_group",
-                y="sales_amount",
-                title="Gross Sales by Region Group",
-                labels={"sales_amount": "Gross Sales ($)", "region_group": "Region Group"},
-                color_discrete_sequence=["#00A896"],
+            status_counts = filtered["order_status"].value_counts().reset_index()
+            status_counts.columns = ["order_status", "orders"]
+            fig_status = px.pie(
+                status_counts,
+                names="order_status",
+                values="orders",
+                hole=0.45,
+                title="Order Lifecycle Status Distribution",
+                color_discrete_sequence=["#1F4E78", "#E74C3C", "#F39C12", "#64748B"],
             )
-            st.plotly_chart(fig_reg, width="stretch")
+            st.plotly_chart(fig_status, width="stretch")
         with c4:
-            fig_hist = px.histogram(
-                filtered,
-                x="sales_amount",
-                nbins=30,
-                title="Distribution of Order Gross Sales ($)",
-                labels={"sales_amount": "Sales Amount ($)"},
-                color_discrete_sequence=["#1F4E78"],
-            )
-            st.plotly_chart(fig_hist, width="stretch")
+            if not completed.empty:
+                fig_hist = px.histogram(
+                    completed,
+                    x="gross_sales",
+                    nbins=35,
+                    title="Distribution of Completed Gross Sales ($)",
+                    labels={"gross_sales": "Gross Sales ($)"},
+                    color_discrete_sequence=["#00A896"],
+                )
+                st.plotly_chart(fig_hist, width="stretch")
+            else:
+                st.info("Select `Completed` status to view Gross Sales distribution.")
 
     elif section == "Performance & Drivers":
-        cat_drivers = (
-            filtered.groupby("product_category", as_index=False)
-            .agg(
-                orders=("sales_id", "count"),
-                gross_sales=("sales_amount", "sum"),
-                discount=("discount_amount", "sum"),
-                aov=("sales_amount", "mean"),
-            )
-        )
-        cat_drivers["discount_rate_pct"] = (
-            cat_drivers["discount"] / cat_drivers["gross_sales"].replace(0, pd.NA) * 100.0
-        ).fillna(0.0)
-
+        fulfilled = filtered[filtered["order_status"].isin(["Completed", "Returned"])]
         c1, c2 = st.columns(2)
         with c1:
-            fig_scatter = px.scatter(
-                cat_drivers,
-                x="discount_rate_pct",
-                y="aov",
-                size="orders",
-                hover_name="product_category",
-                title="Category Driver View: Discount Rate (%) vs Average Order Value ($)",
-                labels={"discount_rate_pct": "Avg Discount Rate (%)", "aov": "Average Order Value ($)"},
-                color_discrete_sequence=["#1F4E78"],
-            )
-            st.plotly_chart(fig_scatter, width="stretch")
-        with c2:
-            monthly_mom = monthly.copy()
-            monthly_mom["mom_pct"] = monthly_mom["gross_sales"].pct_change() * 100.0
-            fig_mom = go.Figure(
-                go.Bar(
-                    x=monthly_mom["year_month"],
-                    y=monthly_mom["mom_pct"].fillna(0),
-                    marker_color=[
-                        "#00A896" if v >= 0 else "#E74C3C" for v in monthly_mom["mom_pct"].fillna(0)
-                    ],
+            if not fulfilled.empty:
+                ret_cat = (
+                    fulfilled.groupby("product_category", as_index=False)
+                    .agg(
+                        returned=("order_status", lambda s: (s == "Returned").sum()),
+                        total=("order_status", "count"),
+                    )
                 )
-            )
-            fig_mom.update_layout(
-                title="Month-over-Month Gross Sales Growth (%)",
-                xaxis_title="Month",
-                yaxis_title="MoM Growth (%)",
-            )
-            st.plotly_chart(fig_mom, width="stretch")
+                ret_cat["return_rate_pct"] = ret_cat["returned"] / ret_cat["total"] * 100.0
+                fig_ret = px.bar(
+                    ret_cat.sort_values("return_rate_pct", ascending=True),
+                    x="return_rate_pct",
+                    y="product_category",
+                    orientation="h",
+                    title="Fulfilled Return Rate (%) by Product Category",
+                    labels={"return_rate_pct": "Return Rate (%)", "product_category": "Category"},
+                    color_discrete_sequence=["#E74C3C"],
+                )
+                st.plotly_chart(fig_ret, width="stretch")
+            else:
+                st.info("No Completed/Returned orders in current filter.")
+        with c2:
+            if not completed.empty:
+                rep_perf = (
+                    completed.groupby("rep_tier", as_index=False)
+                    .agg(net_sales=("net_sales", "sum"), avg_days=("fulfillment_days", "mean"))
+                )
+                fig_rep = px.bar(
+                    rep_perf,
+                    x="rep_tier",
+                    y="avg_days",
+                    color="net_sales",
+                    title="Average Fulfillment Days by Sales Rep Seniority Tier",
+                    labels={"rep_tier": "Rep Tier", "avg_days": "Avg Fulfillment Days"},
+                )
+                st.plotly_chart(fig_rep, width="stretch")
+            else:
+                st.info("Select `Completed` status to view rep fulfillment metrics.")
 
     elif section == "Segments & Geography":
         c1, c2 = st.columns(2)
         with c1:
-            seg_pivot = filtered.pivot_table(
-                index="age_group",
-                columns="customer_gender",
-                values="sales_amount",
-                aggfunc="mean",
-            )
-            fig_hm = px.imshow(
-                seg_pivot,
-                text_auto=".2f",
-                color_continuous_scale="YlGnBu",
-                title="Average Order Value ($) Heatmap: Age Group vs Gender",
-            )
-            st.plotly_chart(fig_hm, width="stretch")
+            if not completed.empty:
+                reg_chan = completed.pivot_table(
+                    index="region_name",
+                    columns="sales_channel",
+                    values="net_sales",
+                    aggfunc="sum",
+                ).fillna(0)
+                fig_hm = px.imshow(
+                    reg_chan,
+                    text_auto=".0f",
+                    color_continuous_scale="YlGnBu",
+                    title="Completed Net Sales ($) Heatmap: Region x Sales Channel",
+                )
+                st.plotly_chart(fig_hm, width="stretch")
+            else:
+                st.info("Select `Completed` status to view Region x Channel heatmap.")
         with c2:
-            top_localities = (
-                filtered.groupby(["region_group", "sales_region"], as_index=False)["sales_amount"]
-                .sum()
-                .sort_values("sales_amount", ascending=False)
-                .head(15)
-                .sort_values("sales_amount", ascending=True)
-            )
-            fig_loc = px.bar(
-                top_localities,
-                x="sales_amount",
-                y="sales_region",
-                color="region_group",
-                orientation="h",
-                title="Top 15 Specific Localities in Filtered Selection",
-                labels={"sales_amount": "Gross Sales ($)", "sales_region": "Locality"},
-            )
-            st.plotly_chart(fig_loc, width="stretch")
+            if not completed.empty:
+                seg_df = (
+                    completed.groupby("segment_name", as_index=False)
+                    .agg(net_sales=("net_sales", "sum"), aov=("gross_sales", "mean"))
+                )
+                fig_seg = px.bar(
+                    seg_df,
+                    x="segment_name",
+                    y="aov",
+                    color="net_sales",
+                    title="Average Order Value ($) by Customer Segment",
+                    labels={"segment_name": "Segment", "aov": "Average Order Value ($)"},
+                )
+                st.plotly_chart(fig_seg, width="stretch")
+            else:
+                st.info("Select `Completed` status to view segment AOV.")
 
     else:  # Data & Quality
-        st.subheader("Filtered Transaction Sample (Up to 1,000 Rows Shown)")
+        st.subheader("Filtered Orders Table (Up to 1,000 Rows Displayed)")
         display_cols = [
             "sales_id",
             "full_date",
+            "order_status",
             "product_category",
-            "region_group",
-            "sales_region",
-            "customer_gender",
-            "age_group",
-            "sales_amount",
+            "product_name",
+            "region_name",
+            "state_or_city",
+            "sales_channel",
+            "segment_name",
+            "sales_representative",
+            "quantity",
+            "gross_sales",
             "discount_amount",
             "net_sales",
-            "sales_representative",
+            "fulfillment_days",
         ]
         st.dataframe(filtered[display_cols].head(1000), width="stretch")
 
@@ -303,12 +330,12 @@ def main() -> None:
         st.download_button(
             label=f"Download Filtered CSV ({len(filtered):,} rows)",
             data=csv_bytes,
-            file_name="filtered_sales_data.csv",
+            file_name="filtered_synthetic_sales.csv",
             mime="text/csv",
         )
 
         if dq_df is not None:
-            st.subheader("Data Quality Audit Log")
+            st.subheader("Data Quality Audit Log (Matches Injected Issues Manifest)")
             st.dataframe(dq_df, width="stretch")
 
 

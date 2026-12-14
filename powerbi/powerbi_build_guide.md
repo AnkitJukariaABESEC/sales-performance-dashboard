@@ -1,47 +1,55 @@
-# Power BI Desktop 3-Page Build Guide (`.pbix`)
+# Power BI Desktop 3-Page Build Guide (Synthetic 24-Month Star Schema)
 
-An existing single-page `.pbix` (`powerbi/Sales_Performance_Dashboard.pbix`) is already built and verified in this repository. Use this guide to extend it into the full **3-Page Executive Report** (or rebuild cleanly from `data/clean/*.csv`).
+Use this step-by-step guide to build or refresh `powerbi/Sales_Performance_Dashboard.pbix` against the cleaned synthetic Star Schema CSVs in `data/clean/` (`2024–2025`, `14,755` validated orders, `\$4,800,282.70` Completed Net Sales).
+
+*(Note: The existing `powerbi/Sales_Performance_Dashboard.pbix` on disk reflects an earlier single-page snapshot and has not been modified programmatically because `.pbix` requires Power BI Desktop GUI.)*
 
 ---
 
 ## 1. Data Model & Theme Setup
-1. Open **Power BI Desktop** (`powerbi/Sales_Performance_Dashboard.pbix` or a new Blank Report).
-2. Apply theme: **View -> Themes -> Browse for themes** -> select `powerbi/theme.json`.
-3. Import all 6 Star Schema tables from `data/clean/` (or `data/star_schema/`): `fact_sales.csv`, `dim_date.csv`, `dim_product.csv`, `dim_region.csv`, `dim_customer_segment.csv`, `dim_sales_rep.csv` (see `powerbi/power_query.m`).
-4. Verify `1-to-Many` relationships in **Model View** (`date_key`, `product_id`, `region_id`, `segment_id`, `rep_id`) and mark `dim_date` as the **Date Table** on `full_date`.
-5. Create hierarchies for drill-down:
+1. Open **Power BI Desktop** -> **View -> Themes -> Browse for themes** -> select `powerbi/theme.json`.
+2. **Get data -> Text/CSV** and load all 6 tables from `data/clean/`: `fact_sales.csv`, `dim_date.csv`, `dim_product.csv`, `dim_region.csv`, `dim_customer_segment.csv`, `dim_sales_rep.csv`.
+3. In **Model View**, set relationships (`1-to-Many`):
+   * `dim_date[date_key]` -> `fact_sales[order_date_key]` (**Active**)
+   * `dim_date[date_key]` -> `fact_sales[ship_date_key]` (**Inactive** role-playing relationship)
+   * `dim_product[product_id]` -> `fact_sales[product_id]`
+   * `dim_region[region_id]` -> `fact_sales[region_id]`
+   * `dim_customer_segment[segment_id]` -> `fact_sales[segment_id]`
+   * `dim_sales_rep[rep_id]` -> `fact_sales[rep_id]`
+4. Mark `dim_date` as the **Date Table** on `full_date`.
+5. Create drill-down hierarchies:
    * **Date Hierarchy:** `year_num` -> `quarter_num` -> `year_month` -> `full_date`
-   * **Region Hierarchy:** `region_group` -> `sales_region`
-6. Add all measures from `powerbi/dax_measures.dax` into `_Measures` and format currencies (`$`, 2 decimals), counts (`#,##0`), and percentages (`0.00%`).
+   * **Product Hierarchy:** `product_category` -> `sub_category` -> `product_name`
+   * **Region Hierarchy:** `region_name` -> `state_or_city`
+6. Create `_Measures` and paste all measures from `powerbi/dax_measures.dax`.
 
 ---
 
-## 2. Shared Slicers Panel (Sync Across All 3 Pages)
-Add 5 slicers (using **View -> Sync slicers** across Pages 1–3):
-1. **Date Range / Month:** `dim_date[year_month]`
-2. **Region Group:** `dim_region[region_group]`
-3. **Product Category:** `dim_product[product_category]`
-4. **Customer Gender:** `dim_customer_segment[customer_gender]`
-5. **Age Group:** `dim_customer_segment[age_group]`
+## 2. Shared Slicers (Sync Across All 3 Pages)
+1. `dim_date[year_month]` (Date slicer)
+2. `dim_region[region_name]`
+3. `dim_region[sales_channel]`
+4. `dim_product[product_category]`
+5. `dim_customer_segment[segment_name]`
 
 ---
 
-## 3. Three-Page Report Layout
+## 3. Three-Page Layout
 
 ### Page 1: Executive Overview
-* **4–6 KPI Cards (Top Row):** `Total Gross Sales` (`$49.52M`), `Total Net Sales` (`$47.27M`), `Total Orders` (`90,000`), `Average Order Value` (`$550.17`), `Avg Discount Rate %` (`4.53%`), `Daily Run-Rate Sales` (`$194.94K`).
-* **Trend Chart:** Line & Clustered Column (`Date Hierarchy` on X-axis; `Total Gross Sales` + `Daily Run-Rate Sales`).
+* **4–6 KPI Cards:** `Total Net Sales` (`$4.80M`), `Total Gross Sales` (`$5.09M`), `Total Valid Orders` (`14,755`), `Return Rate %` (`6.54%`), `Average Order Value` (`$401.94`), `Avg Discount Rate %` (`5.61%`).
+* **Trend Chart:** Line chart (`Date Hierarchy` vs `Total Gross Sales` and `Total Net Sales`).
 * **3 Breakdown Charts:**
-  1. Top 10 Product Categories (Horizontal Bar, Top N = 10 by `Total Gross Sales`)
-  2. Regional Sales by `Region Hierarchy` (Horizontal Bar with drill-down to `sales_region`)
-  3. Weekday vs Weekend Sales Donut (`dim_date[is_weekend]`)
+  1. Completed Net Sales by `Product Hierarchy`
+  2. Completed Net Sales by `sales_channel`
+  3. Order Lifecycle Donut (`fact_sales[order_status]`)
 
 ### Page 2: Performance and Drivers
-* **MoM Sales Growth (%) Waterfall / Bar Chart:** `dim_date[year_month]` vs `MoM Sales Growth %`
-* **Driver Scatter Plot:** `Avg Discount Rate %` (X) vs `Average Order Value` (Y) sized by `Total Orders` across `product_category`
-* **Top 5 vs Bottom 5 Category Ranking Table:** `product_category`, `Category Sales Rank`, `Total Gross Sales`, `Net Retention %`, `Avg Discount Rate %`
+* **Return Rate % by Category** (`product_category` vs `Return Rate %`)
+* **MoM Net Sales Growth %** (`year_month` vs `MoM Net Sales Growth %`)
+* **Rep Tier Comparison:** `rep_tier` vs `Total Net Sales` and `Avg Fulfillment Days`
 
 ### Page 3: Segments and Details
-* **Customer Segment Matrix/Heatmap:** `dim_customer_segment[age_group]` (rows) x `customer_gender` (columns) showing `Total Gross Sales` and `Average Order Value`
-* **Geography Detail Chart:** `dim_region[region_group]` -> `sales_region` (Top 15 localities)
-* **Detail Transaction / Rep Table:** `sales_id`, `full_date`, `product_category`, `region_group`, `sales_region`, `sales_representative`, `sales_amount`, `discount_amount`, `net_sales`
+* **Region x Channel Matrix:** `region_name` x `sales_channel` showing `Total Net Sales`
+* **Customer Segment Chart:** `segment_name` & `age_group` vs `Average Order Value`
+* **Detail Table:** `sales_id`, `order_status`, `product_name`, `region_name`, `sales_channel`, `sales_representative`, `gross_sales`, `discount_amount`, `net_sales`, `fulfillment_days`

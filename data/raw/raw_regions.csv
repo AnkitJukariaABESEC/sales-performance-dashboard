@@ -1,0 +1,101 @@
+region_id,region_name,state_or_city,sales_channel
+1,North,New York,Online Web
+2,North,New York,Mobile App
+3,North,New York,Retail Store
+4,North,New York,Wholesale Partner
+5,North,Boston,Online Web
+6,North,Boston,Mobile App
+7,North,Boston,Retail Store
+8,North,Boston,Wholesale Partner
+9,North,Chicago,Online Web
+10,North,Chicago,Mobile App
+11,North,Chicago,Retail Store
+12,North,Chicago,Wholesale Partner
+13,North,Toronto,Online Web
+14,North,Toronto,Mobile App
+15,North,Toronto,Retail Store
+16,North,Toronto,Wholesale Partner
+17,North,Seattle,Online Web
+18,North,Seattle,Mobile App
+19,North,Seattle,Retail Store
+20,North,Seattle,Wholesale Partner
+21,South,Austin,Online Web
+22,South,Austin,Mobile App
+23,South,Austin,Retail Store
+24,South,Austin,Wholesale Partner
+25,South,Atlanta,Online Web
+26,South,Atlanta,Mobile App
+27,South,Atlanta,Retail Store
+28,South,Atlanta,Wholesale Partner
+29,South,Miami,Online Web
+30,South,Miami,Mobile App
+31,South,Miami,Retail Store
+32,South,Miami,Wholesale Partner
+33,South,Dallas,Online Web
+34,South,Dallas,Mobile App
+35,South,Dallas,Retail Store
+36,South,Dallas,Wholesale Partner
+37,South,Charlotte,Online Web
+38,South,Charlotte,Mobile App
+39,South,Charlotte,Retail Store
+40,South,Charlotte,Wholesale Partner
+41,East,Philadelphia,Online Web
+42,East,Philadelphia,Mobile App
+43,East,Philadelphia,Retail Store
+44,East,Philadelphia,Wholesale Partner
+45,East,Newark,Online Web
+46,East,Newark,Mobile App
+47,East,Newark,Retail Store
+48,East,Newark,Wholesale Partner
+49,East,Baltimore,Online Web
+50,East,Baltimore,Mobile App
+51,East,Baltimore,Retail Store
+52,East,Baltimore,Wholesale Partner
+53,East,Pittsburgh,Online Web
+54,East,Pittsburgh,Mobile App
+55,East,Pittsburgh,Retail Store
+56,East,Pittsburgh,Wholesale Partner
+57,East,Raleigh,Online Web
+58,East,Raleigh,Mobile App
+59,East,Raleigh,Retail Store
+60,East,Raleigh,Wholesale Partner
+61,West,San Francisco,Online Web
+62,West,San Francisco,Mobile App
+63,West,San Francisco,Retail Store
+64,West,San Francisco,Wholesale Partner
+65,West,Los Angeles,Online Web
+66,West,Los Angeles,Mobile App
+67,West,Los Angeles,Retail Store
+68,West,Los Angeles,Wholesale Partner
+69,West,Denver,Online Web
+70,West,Denver,Mobile App
+71,West,Denver,Retail Store
+72,West,Denver,Wholesale Partner
+73,West,Phoenix,Online Web
+74,West,Phoenix,Mobile App
+75,West,Phoenix,Retail Store
+76,West,Phoenix,Wholesale Partner
+77,West,San Diego,Online Web
+78,West,San Diego,Mobile App
+79,West,San Diego,Retail Store
+80,West,San Diego,Wholesale Partner
+81,Central,Columbus,Online Web
+82,Central,Columbus,Mobile App
+83,Central,Columbus,Retail Store
+84,Central,Columbus,Wholesale Partner
+85,Central,Indianapolis,Online Web
+86,Central,Indianapolis,Mobile App
+87,Central,Indianapolis,Retail Store
+88,Central,Indianapolis,Wholesale Partner
+89,Central,Kansas City,Online Web
+90,Central,Kansas City,Mobile App
+91,Central,Kansas City,Retail Store
+92,Central,Kansas City,Wholesale Partner
+93,Central,Minneapolis,Online Web
+94,Central,Minneapolis,Mobile App
+95,Central,Minneapolis,Retail Store
+96,Central,Minneapolis,Wholesale Partner
+97,Central,Nashville,Online Web
+98,Central,Nashville,Mobile App
+99,Central,Nashville,Retail Store
+100,Central,Nashville,Wholesale Partner

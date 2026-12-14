@@ -1,49 +1,48 @@
 # Problem Definition — Sales Performance Dashboard
 
 ## 1. Problem Statement
-Retail leadership currently relies on raw transactional CSV exports (`sales_100k.csv`) that contain incomplete records and over 35,000 unstandardized locality names, preventing reliable tracking of revenue, discounting, and regional performance. Without a structured Star Schema and reconciled analytics pipeline, executive metrics risk silent distortion across Python scripts, SQL queries, and BI dashboards. This project builds an end-to-end, reproducible analytics pipeline that cleans and models 100,000 retail transactions, verifies totals within a strict `0.1%` reconciliation tolerance across Oracle SQL and Python, and delivers interactive decision-support dashboards in Power BI and Streamlit.
+OmniRetail Commerce's multi-channel transactional exports suffer from duplicate order entries, mixed date formats, inconsistent category and promo-flag encodings, orphan foreign keys, and unseparated `Pending`/`Cancelled` statuses that distort revenue reporting. Without a normalized Star Schema and verified reconciliation checks, business teams risk miscalculating net sales, return rates, discount leakage, and seasonal trends across SQL and BI tools. This project builds an end-to-end, reproducible analytics pipeline that generates and cleans 24 months of synthetic multi-table retail data, validates Oracle SQL Star Schema queries within a `0.1%` reconciliation tolerance, and delivers executive dashboards in Power BI and Streamlit.
 
 ---
 
 ## 2. Four Measurable Project Objectives
-1. **Audit & Clean Raw Data with 100% Accountability:** Process all `100,000` rows of `data/raw/sales_100k.csv` and all controlled QA edge-case batches, quarantining invalid/incomplete records (`10,000` null rows) with a complete log (`reports/data_quality_log.csv`) and `0` silent deletions.
-2. **Build a Reconciled Oracle SQL Star Schema:** Model `FACT_SALES` and 5 dimensions (`DIM_DATE`, `DIM_PRODUCT`, `DIM_REGION`, `DIM_CUSTOMER_SEGMENT`, `DIM_SALES_REP`) with `>= 10` analytical SQL queries/views achieving `<= 0.1%` total gross sales variance against the raw CSV (`$49,515,372.53`).
-3. **Deliver Multi-Platform Interactive Visualizations:** Compute `10` documented KPIs (`reports/kpis.json`), generate `>= 6` publication-ready Matplotlib/Seaborn charts (`reports/charts/`), and provide both a **3-page Power BI design** (`.pbix` + `.dax` + build guide) and a live **Streamlit web dashboard** (`app/streamlit_app.py`) with `>= 4` interactive slicers/filters.
-4. **Ensure Full Reproducibility & Documentation:** Package a self-contained Jupyter Notebook (`notebooks/Sales_Performance_Dashboard_Analysis.ipynb`), SRS, Data Dictionary, ER/Star-Schema diagrams, insights report, and automated verification tests passing end-to-end.
+1. **Reproducible Synthetic Generation & Controlled QA:** Generate `15,000` base multi-table transactions spanning `24` months (`2024-01-01` to `2025-12-31`) with `10` injected data-quality issue types logged in `reports/injected_issues_manifest.csv`.
+2. **100% Auditable Data Cleaning:** Build `scripts/clean_data.py` to detect, standardize, or quarantine every injected error (retaining legitimately empty `Pending`/`Cancelled` records without computing revenue on them) so `reports/data_quality_log.csv` reconciles `100%` against the manifest.
+3. **Reconciled Oracle SQL Star Schema:** Model `FACT_SALES` and `5` dimensions (`DIM_DATE` role-playing for order and ship dates) with `>= 10` analytical SQL queries/views achieving `<= 0.1%` Net Sales variance across CSV, SQL, Power BI, and Streamlit.
+4. **Interactive Multi-Platform Reporting:** Compute `10` documented KPIs (`reports/kpis.json`), generate `>= 6` Matplotlib/Seaborn charts (`reports/charts/`), execute a 16-section Jupyter Notebook, and run a multi-section Streamlit web dashboard alongside a 3-page Power BI design.
 
 ---
 
-## 3. Business Questions
-1. **Volume:** How many validated orders and how much Gross/Net revenue were generated across the Jan 1 – Sep 10, 2024 operating window?
-2. **Rate:** What is the overall Average Discount Rate (`Discount / Gross Sales`), and how does it vary across product categories and customer segments?
-3. **Segment Comparison:** How do order volume, Gross Sales, and Average Order Value (AOV) compare across `Customer_Gender` and `Age_Group` bands (`18-24` through `55+`)?
-4. **Trend Over Time:** How do monthly Gross Sales, cumulative revenue, and Month-over-Month (MoM) growth evolve across 2024, and what is the impact of the partial September cutoff?
-5. **Driver / Relationship:** How strongly does `Discount` correlate with `Sales_Amount` across categories, and does daily run-rate stay stable despite calendar-length differences?
-6. **Top & Bottom Performers:** Which product categories, `region_group` buckets, and sales representatives rank in the Top 10 and Bottom 5 by Gross Sales and AOV?
+## 3. Six Important Business Questions
+1. **Volume:** How many total orders, completed orders, and net sales dollars did OmniRetail generate over the 24-month period (`2024–2025`)?
+2. **Rate:** What are the overall **Return Rate (%)**, **Completed Order Rate (%)**, and **Average Discount Rate (%)**, and which product categories suffer the highest return rates?
+3. **Segment Comparison:** How do Net Sales, Average Order Value (AOV), and Discount Rate compare across `Consumer`, `Corporate`, and `VIP Loyalty` segments and `sales_channel`?
+4. **Trend Over Time:** How do monthly Net Sales, cumulative revenue, and MoM growth evolve across 2024–2025, particularly during Q4 holiday peaks?
+5. **Driver / Relationship:** How strongly do promotional discounts (`is_promo_applied`), sales channel, and rep experience tier (`rep_tier`) drive basket size and fulfillment lead time?
+6. **Top & Bottom Performers:** Which product categories, regions, and sales representatives rank in the Top 5 and Bottom 5 by Net Sales and AOV?
 
 ---
 
 ## 4. Project Scope and Limitations
-* **Scope:** Covers raw ingestion, automated QA validation, Oracle SQL star-schema modeling, SQL/Python cross-verification, Matplotlib/Seaborn visual analysis, Jupyter Notebook walkthrough, Power BI Desktop reporting, and an interactive Streamlit dashboard.
+* **Scope:** Covers synthetic relational data generation, Python cleaning, Oracle SQL Star Schema & analytical queries, Python visualizations, Jupyter Notebook walkthrough, 3-page Power BI documentation + DAX, and a live Streamlit web dashboard.
 * **Limitations:**
-  * **8.3-Month Window:** `sales_100k.csv` spans `2024-01-01` to `2024-09-10` (`254` dates); September is a partial 10-day month (`Sep 1–10`), making raw MoM comparisons for September misleading without daily run-rate normalization.
-  * **Category-Level Product Grain:** No SKU or unit-quantity column exists in `sales_100k.csv`, so product analysis operates at the 24-category level.
-  * **Synthetic/Faker Locality Strings:** `Sales_Region` contains `38,107` synthetic city names; regional aggregation uses derived prefix buckets (`North`, `South`, `East`, `West`, `Lake`, `Port`, `New`, `Other`).
-  * **Oracle Local Availability:** Oracle Server does not run natively on Windows 11 Home, so Oracle DDL/views were executed via **Oracle FreeSQL (26ai)** while automated local CI verification mirrors the exact SQL logic via Python `sqlite3`.
+  * **Synthetic Data:** Findings describe engineered drivers, seasonality, and relationships built into `scripts/generate_data.py`, not real-world corporate transactions.
+  * **No Tax/Shipping Fee Modeling:** Revenue measures track `gross_sales`, `discount_amount`, and `net_sales`; shipping carrier fees and sales taxes are out of scope.
+  * **Windows Home Environment:** Oracle SQL scripts are verified against Oracle-compatible DDL/views and tested locally via Python `sqlite3` mirror tests (with Oracle FreeSQL 26ai compatibility).
 
 ---
 
-## 5. Measurable KPIs (with Explicit Numerators, Denominators & Zero-Division Safety)
+## 5. Measurable KPIs (Explicit Numerators, Denominators & Zero-Division Protection)
 
 | # | KPI Name | Formula | Numerator | Denominator | Period |
 |---:|---|---|---|---|---|
-| 1 | **Total Gross Sales** | `SUM(sales_amount)` | Sum of `sales_amount` over valid orders | — | Selected filter period |
-| 2 | **Total Net Sales** | `SUM(net_sales)` | Sum of `(sales_amount - discount_amount)` | — | Selected filter period |
-| 3 | **Total Orders** | `COUNT(DISTINCT sales_id)` | Distinct validated `sales_id` | — | Selected filter period |
-| 4 | **Total Discount** | `SUM(discount_amount)` | Sum of `discount_amount` | — | Selected filter period |
-| 5 | **Average Order Value (AOV)** | `SUM(sales_amount) / NULLIF(COUNT(DISTINCT sales_id), 0)` | Total Gross Sales | Total Orders | Selected filter period |
-| 6 | **Average Discount Rate (%)** | `SUM(discount_amount) / NULLIF(SUM(sales_amount), 0) * 100` | Total Discount | Total Gross Sales | Selected filter period |
-| 7 | **Net-to-Gross Retention (%)** | `SUM(net_sales) / NULLIF(SUM(sales_amount), 0) * 100` | Total Net Sales | Total Gross Sales | Selected filter period |
-| 8 | **MoM Sales Growth (%)** | `(Sales_t - Sales_{t-1}) / NULLIF(Sales_{t-1}, 0) * 100` | `Sales_t - Sales_{t-1}` | `Sales_{t-1}` | Calendar Month |
-| 9 | **Top-10 Category Share (%)** | `SUM(Top10_Gross_Sales) / NULLIF(Total_Gross_Sales, 0) * 100` | Gross Sales of Top 10 Categories | Total Gross Sales | Selected filter period |
-| 10 | **Daily Run-Rate Sales** | `SUM(sales_amount) / NULLIF(COUNT(DISTINCT date_key), 0)` | Total Gross Sales | Distinct active sale dates | Selected filter period |
+| 1 | **Total Gross Sales** | `SUM(Completed gross_sales)` | Gross sales of `Completed` orders | — | Selected period |
+| 2 | **Total Net Sales** | `SUM(Completed net_sales)` | Net sales (`gross_sales - discount_amount`) of `Completed` orders | — | Selected period |
+| 3 | **Total Valid Orders** | `COUNT(DISTINCT sales_id)` | All retained valid orders | — | Selected period |
+| 4 | **Completed Order Rate (%)** | `COUNT(Completed) / NULLIF(COUNT(*), 0) * 100` | `Completed` orders | All valid retained orders | Selected period |
+| 5 | **Return Rate (%)** | `COUNT(Returned) / NULLIF(COUNT(Completed + Returned), 0) * 100` | `Returned` orders | `Completed + Returned` orders | Selected period |
+| 6 | **Average Order Value (AOV)** | `SUM(Completed gross_sales) / NULLIF(COUNT(Completed), 0)` | Completed Gross Sales | `Completed` order count | Selected period |
+| 7 | **Average Discount Rate (%)** | `SUM(Completed discount) / NULLIF(SUM(Completed gross_sales), 0) * 100` | Completed Discount | Completed Gross Sales | Selected period |
+| 8 | **Avg Fulfillment Days** | `AVG(fulfillment_days)` | Sum of `(ship_date - order_date)` | Fulfilled orders with valid ship date | Selected period |
+| 9 | **MoM Net Sales Growth (%)** | `(Net_t - Net_{t-1}) / NULLIF(Net_{t-1}, 0) * 100` | `Net_t - Net_{t-1}` | `Net_{t-1}` | Calendar Month |
+| 10 | **Top-3 Category Share (%)** | `SUM(Top3_Net_Sales) / NULLIF(Total_Net_Sales, 0) * 100` | Net sales of Top 3 Categories | Total Net Sales | Selected period |

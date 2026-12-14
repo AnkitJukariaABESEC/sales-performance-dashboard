@@ -1,36 +1,40 @@
 # Sales Performance Dashboard (`sales-performance-dashboard`)
 
-An end-to-end, reproducible Retail & E-Commerce Data Analytics project spanning problem definition, SRS, synthetic QA data generation, Python cleaning, Oracle SQL Star Schema & window-function analysis, Matplotlib/Seaborn charts, Jupyter Notebook exploration, a Power BI Dashboard, and an interactive Streamlit web application.
+An end-to-end, reproducible Retail & E-Commerce Data Analytics project built on a **24-month synthetic multi-table dataset** (`2024-01-01` to `2025-12-31`, `RANDOM_SEED = 42`) covering problem definition, SRS, synthetic data generation with 10 controlled QA anomalies, Python cleaning, Oracle SQL Star Schema & 12 analytical queries, Matplotlib/Seaborn charts, an executed 16-section Jupyter Notebook, Power BI 3-page documentation + DAX, and an interactive Streamlit web dashboard.
 
 ---
 
 ## 1. Overview & Problem Statement
-Retail leadership currently relies on raw transactional CSV exports (`data/raw/sales_100k.csv`) that contain incomplete records (`10,000` null rows) and over `35,000` unstandardized locality names, preventing reliable tracking of revenue, discounting, and regional performance. Without a structured Star Schema and reconciled analytics pipeline, executive metrics risk silent distortion across Python scripts, SQL queries, and BI dashboards. This project cleans and models `100,000` retail transactions, verifies totals within a strict `<= 0.1%` reconciliation tolerance (`0.000000%` variance achieved), and delivers interactive decision-support dashboards in Power BI and Streamlit.
+OmniRetail Commerce's multi-channel transactional exports suffer from duplicate order entries, mixed date formats, inconsistent category and promo-flag encodings, orphan foreign keys, and unseparated `Pending`/`Cancelled` statuses that distort revenue reporting. Without a normalized Star Schema and verified reconciliation checks, business teams risk miscalculating net sales, return rates, discount leakage, and seasonal trends across SQL and BI tools. This project generates and cleans 24 months of synthetic retail data, verifies Oracle SQL Star Schema totals within a `<= 0.1%` tolerance (`0.000000%` achieved), and delivers interactive dashboards in Power BI and Streamlit.
 
 ---
 
 ## 2. Project Objectives
-1. **100% Auditable Cleaning:** Profile and clean all `100,000` raw records (`90,000` valid + `10,000` quarantined) plus a `510`-row synthetic QA batch with exact manifest parity (`reports/injected_issues_manifest.csv` vs `reports/data_quality_log.csv`).
-2. **Reconciled Oracle SQL Star Schema:** Model `FACT_SALES` and 5 dimensions with `>= 10` analytical queries/views achieving `<= 0.1%` sales variance (`$49,515,372.53`).
-3. **Multi-Platform Visualizations:** Compute `10` documented KPIs (`reports/kpis.json`), generate `7` Matplotlib/Seaborn charts (`reports/charts/`), provide a Power BI Desktop `.pbix` + 3-page build guide, and run a live Streamlit web app.
-4. **Full Reproducibility:** Provide an executed 16-section Jupyter Notebook, SRS, Data Dictionary, ER/Star-Schema docs, and automated verification tests.
+1. **Reproducible Synthetic Generation:** Generate `15,000` base multi-table transactions (`15,150` raw rows with duplicates) across `2024–2025` with `10` injected QA issues logged in `reports/injected_issues_manifest.csv`.
+2. **100% Auditable Cleaning:** Clean all anomalies in `scripts/clean_data.py` (retaining `1,218` legitimately empty `Pending`/`Cancelled` rows) so `reports/data_quality_log.csv` matches the manifest `10/10`.
+3. **Reconciled Oracle SQL Star Schema:** Model `FACT_SALES` + `5` dimensions (including role-playing `DIM_DATE`) with `12` analytical Oracle SQL queries and `0.000000%` Net Sales reconciliation variance (`$4,800,282.70`).
+4. **Multi-Platform Analytics:** Compute `10` documented KPIs (`reports/kpis.json`), generate `7` charts (`reports/charts/`), execute a 16-section Jupyter Notebook, and test a live Streamlit web app (`app/streamlit_app.py`) alongside 3-page Power BI specs.
 
 ---
 
 ## 3. Technologies Used
 * **Python 3.12:** `pandas`, `numpy`, `matplotlib`, `seaborn`, `plotly`, `streamlit`, `nbformat`, `nbconvert`, `sqlite3`
-* **Oracle SQL (Oracle FreeSQL 26ai):** DDL constraints, indexes, joins, `GROUP BY`, `CASE WHEN`, `MEDIAN`, CTEs, `RANK()`, `DENSE_RANK()`, `ROW_NUMBER()`, `LAG()`, `SUM() OVER`
-* **Power BI Desktop:** Star Schema modeling, DAX measures, corporate theme, slicers, drill-down
+* **Oracle SQL:** DDL constraints, role-playing `DIM_DATE`, `JOIN`, `LEFT JOIN`, `GROUP BY`, `HAVING`, `CASE WHEN`, `MEDIAN`, CTEs, `RANK()`, `ROW_NUMBER()`, `LAG()`, `SUM() OVER`
+* **Power BI Desktop:** Star Schema modeling, 14 DAX measures, theme JSON, 3-page layout guide
 * **Streamlit:** Interactive multi-section Plotly web dashboard (`app/streamlit_app.py`)
 * **Git & GitHub:** Version control and reproducible project hosting
 
 ---
 
-## 4. Dataset Description
-* **Primary Dataset (`data/raw/sales_100k.csv`):** `100,000` synthetic/Faker-style retail records (`2024-01-01` to `2024-09-10`, `254` active dates), `24` product categories, `38,107` locality strings, `3` customer genders, and `71,060` sales representatives.
-  * `10,000` rows (`10.0%`) lack `Sales_Amount`, `Discount`, `Customer_Age`, and `Customer_Gender` simultaneously and are quarantined cleanly to `data/clean/quarantined_null_rows.csv`.
-* **Companion Synthetic QA Batch (`data/raw/qa_injected_batch.csv`):** `510` rows spanning 24 months (`2024-01-01` to `2025-12-31`) generated by `scripts/generate_data.py` (`RANDOM_SEED = 42`) with `10` controlled data-quality issue types logged in `reports/injected_issues_manifest.csv`.
-* **Data Dictionary:** See [docs/data_dictionary.md](docs/data_dictionary.md) and [docs/data_dictionary.csv](docs/data_dictionary.csv).
+## 4. Dataset Description (24-Month Synthetic Mode)
+Generated reproducibly by [scripts/generate_data.py](scripts/generate_data.py) (`RANDOM_SEED = 42`):
+* `data/raw/raw_products.csv`: `40` product SKUs across `8` categories (`Electronics`, `Home & Kitchen`, `Apparel`, `Sports & Outdoors`, `Beauty & Personal Care`, `Books & Media`, `Toys & Games`, `Office Supplies`)
+* `data/raw/raw_regions.csv`: `100` region/city/channel records (`5` regions x `5` cities x `4` sales channels)
+* `data/raw/raw_customer_segments.csv`: `45` segments (`Consumer`, `Corporate`, `VIP Loyalty` x `3` genders x `5` age groups)
+* `data/raw/raw_sales_reps.csv`: `30` reps across `Senior`, `Mid-Level`, `Associate` tiers
+* `data/raw/raw_sales_orders.csv`: `15,150` raw orders (`2024-01-01` to `2025-12-31`) with `10` controlled QA issue types; cleaned into `14,755` valid Star Schema rows in `data/clean/` (`12,652` Completed, `885` Returned, `604` Pending, `614` Cancelled; `245` hard-invalid quarantined).
+
+See [docs/data_dictionary.md](docs/data_dictionary.md) and [docs/generator_logic.md](docs/generator_logic.md).
 
 ---
 
@@ -43,47 +47,42 @@ sales-performance-dashboard/
 ├── .streamlit/
 │   └── config.toml                          # Streamlit theme configuration
 ├── data/
-│   ├── raw/                                 # sales_100k.csv, qa_injected_batch.csv, raw lookups
-│   ├── clean/                               # Cleaned Star Schema CSVs & quarantined rows
-│   ├── cleaned/ & star_schema/              # Synchronized legacy paths for .pbix compatibility
+│   ├── raw/                                 # Synthetic raw tables & orders CSV
+│   └── clean/                               # Cleaned Star Schema CSVs & quarantine file
 ├── docs/
-│   ├── topic_design.md                      # Domain intake, drivers, 10 KPIs, Appendix A techniques
-│   ├── problem_statement.md                 # 3-sentence problem, objectives, business questions
+│   ├── topic_design.md                      # Domain intake, drivers, 10 KPIs, Appendix A
+│   ├── problem_statement.md                 # 3-sentence problem, objectives, questions
 │   ├── SRS.md                               # Software Requirements Specification
-│   ├── generator_logic.md                   # Public dataset benchmarks & QA injection rules
-│   ├── data_dictionary.md / .csv            # Complete schema & validation dictionary
-│   ├── er_diagram.mmd                       # Standalone Mermaid ER diagram
-│   ├── star_schema.md                       # Star Schema grain, relationships & draw.io guide
-│   └── insights.md                          # Data-driven findings, recommendations, limitations
+│   ├── generator_logic.md                   # Public dataset benchmarks & synthetic logic
+│   ├── data_dictionary.md / .csv            # Complete column & validation dictionary
+│   ├── er_diagram.mmd                       # Mermaid ER diagram (role-playing DIM_DATE)
+│   ├── star_schema.md                       # Star Schema relationships & draw.io guide
+│   └── insights.md                          # Computed findings, recommendations, limitations
 ├── notebooks/
-│   └── Sales_Performance_Dashboard_Analysis.ipynb  # Executed 16-section walkthrough
+│   └── Sales_Performance_Dashboard_Analysis.ipynb  # Executed 16-section notebook
 ├── powerbi/
-│   ├── Sales_Performance_Dashboard.pbix     # Power BI Desktop report
-│   ├── dax_measures.dax                     # 10+ DAX KPI measures
+│   ├── dax_measures.dax                     # 14 DAX KPI measures
 │   ├── power_query.m                        # Power Query M import template
 │   ├── theme.json                           # Corporate navy theme
-│   ├── powerbi_build_guide.md               # 3-page report layout & build instructions
-│   └── interactive_dashboard.html           # Browser-ready standalone dashboard preview
+│   └── powerbi_build_guide.md               # 3-page layout & build instructions
 ├── reports/
 │   ├── charts/                              # 7 Matplotlib/Seaborn PNG charts
-│   ├── kpis.json                            # Computed KPI values
+│   ├── kpis.json                            # 10 computed KPIs + 24-month trend
 │   ├── injected_issues_manifest.csv         # QA manifest
-│   └── data_quality_log.csv                 # Cleaning audit log
+│   └── data_quality_log.csv                 # Cleaning audit log (10/10 match)
 ├── scripts/
-│   ├── generate_data.py                     # Reproducible raw lookups & QA generator
+│   ├── generate_data.py                     # Synthetic 24-month generator
 │   ├── clean_data.py                        # Pandas cleaning & Star Schema exporter
 │   ├── analyze_data.py                      # KPI calculator & 7-chart generator
 │   └── build_notebook.py                    # Jupyter Notebook builder
 ├── sql/
-│   ├── oracle_schema.sql                    # Oracle DDL (FACT_SALES + 5 DIM_* + STG_SALES_RAW)
-│   ├── oracle_load.sql                      # Oracle post-load verification & reconciliation
-│   ├── oracle_views.sql                     # Analytical Oracle views
-│   ├── oracle_queries.sql                   # 12 documented analytical Oracle SQL queries
-│   └── 01_ddl.sql .. 04_reconciliation.sql  # Supporting Oracle & SQL*Loader scripts
+│   ├── oracle_schema.sql                    # Oracle DDL (FACT_SALES + 5 DIM_* + STG)
+│   ├── oracle_load.sql                      # Oracle post-load verification
+│   ├── oracle_views.sql                     # Reusable analytical Oracle views
+│   └── oracle_queries.sql                   # 12 documented analytical Oracle SQL queries
 ├── tests/
-│   ├── verify_pipeline.py                   # SQL (SQLite mirror) vs Pandas reconciliation suite
-│   └── test_streamlit_and_edge_cases.py     # Streamlit UI + QA manifest parity tests
-├── screenshots/                             # Power BI, Oracle FreeSQL 26ai, and test screenshots
+│   ├── verify_pipeline.py                   # SQLite mirror vs Pandas reconciliation tests
+│   └── test_streamlit_and_edge_cases.py     # Streamlit UI & QA parity tests
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -94,19 +93,14 @@ sales-performance-dashboard/
 ## 6. Installation & Execution
 
 ```powershell
-# 1. Clone and enter repository
 git clone https://github.com/AnkitJukariaABESEC/sales-performance-dashboard.git
 cd sales-performance-dashboard
-
-# 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Run data generation (lookups + QA batch), cleaning, and analysis
+# Generate synthetic data, clean it, compute KPIs & charts, and verify all tests
 python scripts\generate_data.py
 python scripts\clean_data.py
 python scripts\analyze_data.py
-
-# 4. Run full verification suites
 python tests\verify_pipeline.py
 python tests\test_streamlit_and_edge_cases.py
 ```
@@ -114,53 +108,39 @@ python tests\test_streamlit_and_edge_cases.py
 ---
 
 ## 7. Oracle SQL Execution
-* **Schema:** Run [sql/oracle_schema.sql](sql/oracle_schema.sql) in Oracle SQL Developer or Oracle FreeSQL (`26ai`).
-* **Load Data:** Use `python python\load_oracle.py` (with `ORACLE_USER`, `ORACLE_PASSWORD`, `ORACLE_DSN`), SQL*Loader ([sql/02_load_sqlldr.ctl](sql/02_load_sqlldr.ctl)), or SQL Developer CSV import from `data/clean/`, then verify with [sql/oracle_load.sql](sql/oracle_load.sql).
-* **Analytical Views & Queries:** Execute [sql/oracle_views.sql](sql/oracle_views.sql) and [sql/oracle_queries.sql](sql/oracle_queries.sql) (`12` documented queries covering `MEDIAN`, `CASE WHEN`, `HAVING`, `LEFT JOIN`, CTEs, `RANK`, `ROW_NUMBER`, `LAG`, and `SUM() OVER`).
-* **Local SQL Verification:** `python tests\verify_pipeline.py` runs SQLite-compatible mirror views to verify all numbers locally without requiring a local Oracle server on Windows Home.
+1. Run [sql/oracle_schema.sql](sql/oracle_schema.sql) in Oracle SQL Developer or Oracle FreeSQL (`26ai`).
+2. Load cleaned CSVs from `data/clean/` (`DIM_DATE`, `DIM_PRODUCT`, `DIM_REGION`, `DIM_CUSTOMER_SEGMENT`, `DIM_SALES_REP`, then `FACT_SALES`) and verify with [sql/oracle_load.sql](sql/oracle_load.sql).
+3. Create views via [sql/oracle_views.sql](sql/oracle_views.sql) and run the 12 documented queries in [sql/oracle_queries.sql](sql/oracle_queries.sql).
+4. Local SQL verification runs via `python tests\verify_pipeline.py` (SQLite mirror views, separated from Oracle SQL files).
 
 ---
 
 ## 8. Jupyter Notebook
-Execute the 16-section notebook end-to-end:
 ```powershell
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks\Sales_Performance_Dashboard_Analysis.ipynb
 ```
 
 ---
 
-## 9. Streamlit Web Dashboard (Local & Cloud Deployment)
+## 9. Streamlit Website (Local & Cloud Deployment)
 
 ### Run Locally
 ```powershell
 streamlit run app/streamlit_app.py
 ```
-Features 4 navigation sections (`Overview`, `Performance & Drivers`, `Segments & Geography`, `Data & Quality`), 5 dynamic KPI cards, interactive Plotly charts, 5 sidebar filters (`Date Range`, `Region Group`, `Product Category`, `Customer Gender`, `Age Group`), dynamically computed insights, CSV download, and graceful empty-filter handling.
 
 ### Deploy to Streamlit Community Cloud
-1. Ensure `data/clean/*.csv` (`fact_sales.csv`, `dim_date.csv`, `dim_product.csv`, `dim_region.csv`, `dim_customer_segment.csv`, `dim_sales_rep.csv`) and `reports/data_quality_log.csv` are committed to your GitHub repository (each is well under GitHub's 100 MB limit), because `app/streamlit_app.py` reads them via relative paths (`data/clean/`).
-2. Go to [share.streamlit.io](https://share.streamlit.io), sign in with GitHub, and click **New app**.
-3. Select repository `AnkitJukariaABESEC/sales-performance-dashboard`, branch `main`, and main file path **`app/streamlit_app.py`**.
-4. Click **Deploy** (Streamlit Community Cloud automatically installs `requirements.txt` and uses `.streamlit/config.toml`).
+1. Ensure `data/clean/*.csv`, `reports/data_quality_log.csv`, `.streamlit/config.toml`, and `requirements.txt` are committed on `main` (all relative paths resolve automatically).
+2. On [share.streamlit.io](https://share.streamlit.io), select `AnkitJukariaABESEC/sales-performance-dashboard`, branch `main`, and main file path `app/streamlit_app.py`, then click **Deploy**.
 
 ---
 
 ## 10. Power BI Dashboard
-* Existing `.pbix`: [powerbi/Sales_Performance_Dashboard.pbix](powerbi/Sales_Performance_Dashboard.pbix)
-* Supporting files: [powerbi/dax_measures.dax](powerbi/dax_measures.dax), [powerbi/power_query.m](powerbi/power_query.m), [powerbi/theme.json](powerbi/theme.json), and 3-page layout guide in [powerbi/powerbi_build_guide.md](powerbi/powerbi_build_guide.md).
-* Browser preview: [powerbi/interactive_dashboard.html](powerbi/interactive_dashboard.html).
+Follow [powerbi/powerbi_build_guide.md](powerbi/powerbi_build_guide.md) using `data/clean/*.csv`, [powerbi/dax_measures.dax](powerbi/dax_measures.dax), [powerbi/power_query.m](powerbi/power_query.m), and [powerbi/theme.json](powerbi/theme.json) to build the 3-page `.pbix` report (`Executive Overview`, `Performance and Drivers`, `Segments and Details`). *(Note: `powerbi/Sales_Performance_Dashboard.pbix` and `screenshots/` reflect an earlier single-page snapshot on `sales_100k.csv` until manually refreshed in Power BI Desktop.)*
 
 ---
 
-## 11. Screenshots & Generated Charts
-* **Power BI Dashboard:** `screenshots/Screenshot (1055).png`
-* **Oracle FreeSQL 26ai Views & Reconciliation:** `screenshots/Screenshot 2026-12-13 140149.png`, `screenshots/Screenshot 2026-12-13 140204.png`
-* **Automated Reconciliation Verification:** `screenshots/Screenshot (1057).png`
-* **Python Analytical Charts:** `reports/charts/01_monthly_sales_trend.png` through `07_regional_group_performance.png`
-
----
-
-## 12. Key Findings, Limitations & Future Improvements
-* **Key Findings:** `90,000` valid orders generated **\$49,515,372.53** Gross Sales (**\$47,273,141.13** Net Sales, `4.53%` discount rate, `\$550.17` AOV) with **0.000%** variance. **March 2024** peaked at **\$6,178,331.00** (`+11.39%` MoM), **Movies** led categories (`\$2,127,649.79`, `4.30%` share), and September (`\$1,958,712.57`) is a 10-day partial month (`Sep 1–10`) whose daily run-rate (`\$195,871.26/day`) matches the full-period average (`\$194,942.41/day`). See [docs/insights.md](docs/insights.md).
-* **Limitations:** 8.3-month coverage (`Jan 1 – Sep 10, 2024`), category-only product grain (no SKU/quantity), no COGS/profit column, and synthetic Faker locality strings.
-* **Future Improvements:** Add unit quantity & COGS fields, standardize city-to-state ISO mapping upstream, and automate scheduled ETL refreshes.
+## 11. Key Findings, Limitations & Future Improvements
+* **Key Findings:** `14,755` validated orders (`85.75%` Completed, `6.54%` fulfilled Return Rate) yielded **\$5,085,369.81** Gross Sales and **\$4,800,282.70** Net Sales (`\$401.94` AOV, `\$222.73` median, `5.61%` discount rate, `3.38` avg fulfillment days). **December 2025** peaked at **\$271,072.19** Net Sales; **Electronics** led categories (`39.49%` share), **Apparel** led returns (`11.70%`), **Wholesale Partner** led channels (`\$764.73` AOV), and **Senior** reps averaged `2.01` fulfillment days. See [docs/insights.md](docs/insights.md).
+* **Limitations:** Synthetic dataset (`RANDOM_SEED = 42`), excludes shipping/tax fees, single-SKU-per-order grain.
+* **Future Improvements:** Add multi-item basket line tables, net-margin profitability (`unit_cost`), and automated return-reason classification.

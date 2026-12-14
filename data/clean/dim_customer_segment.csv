@@ -1,16 +1,46 @@
-segment_id,customer_gender,age_group
-1,Female,18-24
-2,Female,25-34
-3,Female,35-44
-4,Female,45-54
-5,Female,55+
-6,Male,18-24
-7,Male,25-34
-8,Male,35-44
-9,Male,45-54
-10,Male,55+
-11,Other,18-24
-12,Other,25-34
-13,Other,35-44
-14,Other,45-54
-15,Other,55+
+segment_id,segment_name,customer_gender,age_group
+1,Consumer,Male,18-24
+2,Consumer,Male,25-34
+3,Consumer,Male,35-44
+4,Consumer,Male,45-54
+5,Consumer,Male,55+
+6,Consumer,Female,18-24
+7,Consumer,Female,25-34
+8,Consumer,Female,35-44
+9,Consumer,Female,45-54
+10,Consumer,Female,55+
+11,Consumer,Other,18-24
+12,Consumer,Other,25-34
+13,Consumer,Other,35-44
+14,Consumer,Other,45-54
+15,Consumer,Other,55+
+16,Corporate,Male,18-24
+17,Corporate,Male,25-34
+18,Corporate,Male,35-44
+19,Corporate,Male,45-54
+20,Corporate,Male,55+
+21,Corporate,Female,18-24
+22,Corporate,Female,25-34
+23,Corporate,Female,35-44
+24,Corporate,Female,45-54
+25,Corporate,Female,55+
+26,Corporate,Other,18-24
+27,Corporate,Other,25-34
+28,Corporate,Other,35-44
+29,Corporate,Other,45-54
+30,Corporate,Other,55+
+31,VIP Loyalty,Male,18-24
+32,VIP Loyalty,Male,25-34
+33,VIP Loyalty,Male,35-44
+34,VIP Loyalty,Male,45-54
+35,VIP Loyalty,Male,55+
+36,VIP Loyalty,Female,18-24
+37,VIP Loyalty,Female,25-34
+38,VIP Loyalty,Female,35-44
+39,VIP Loyalty,Female,45-54
+40,VIP Loyalty,Female,55+
+41,VIP Loyalty,Other,18-24
+42,VIP Loyalty,Other,25-34
+43,VIP Loyalty,Other,35-44
+44,VIP Loyalty,Other,45-54
+45,VIP Loyalty,Other,55+

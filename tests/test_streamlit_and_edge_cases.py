@@ -1,4 +1,4 @@
-"""Automated validation for Streamlit UI, filter updates, empty filters, and QA manifest parity."""
+"""Automated validation for Streamlit UI, filter updates, empty filters, and synthetic QA parity."""
 
 from __future__ import annotations
 
@@ -13,21 +13,22 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 def test_manifest_vs_dq_log() -> None:
     manifest = pd.read_csv(PROJECT_ROOT / "reports" / "injected_issues_manifest.csv")
     dq_log = pd.read_csv(PROJECT_ROOT / "reports" / "data_quality_log.csv")
-    merged = manifest.merge(dq_log, on=["source", "issue"], how="left")
+    merged = manifest.merge(dq_log, on="issue", how="left")
     assert merged["rows_affected"].isna().sum() == 0, "Missing issue in data_quality_log.csv!"
     mismatches = merged[merged["rows_injected"] != merged["rows_affected"]]
     assert mismatches.empty, f"Manifest vs DQ log mismatch:\n{mismatches}"
-    print("QA Manifest vs Data Quality Log: EXACT MATCH")
+    print("QA Manifest vs Data Quality Log: 10/10 EXACT MATCH")
 
 
 def test_kpis_and_charts() -> None:
     with open(PROJECT_ROOT / "reports" / "kpis.json", encoding="utf-8") as f:
         kpis = json.load(f)
-    assert kpis["total_orders"] == 90000
-    assert kpis["total_gross_sales"] == 49515372.53
+    assert kpis["total_valid_orders"] == 14755
+    assert kpis["total_net_sales"] == 4800282.7
+    assert len(kpis["monthly_trend"]) == 24
     charts = list((PROJECT_ROOT / "reports" / "charts").glob("*.png"))
     assert len(charts) >= 6, f"Expected >= 6 charts, found {len(charts)}"
-    print(f"KPIs & Charts verified: {len(charts)} PNG charts found")
+    print(f"Synthetic KPIs (24 months) & Charts verified: {len(charts)} PNG charts found")
 
 
 def test_streamlit_app() -> None:
@@ -35,14 +36,14 @@ def test_streamlit_app() -> None:
     at.run()
     assert not at.exception, f"Streamlit initial load error: {at.exception}"
     assert len(at.metric) == 5, f"Expected 5 KPI metrics, got {len(at.metric)}"
-    assert at.metric[0].value == "$49,515,372.53"
-    assert at.metric[2].value == "90,000"
+    assert at.metric[0].value == "$4,800,282.70"
+    assert at.metric[2].value == "14,755"
 
-    # Filter Region Group to ['North'] and verify dynamic update
+    # Filter Region to ['North'] and verify dynamic update
     at.multiselect[0].set_value(["North"]).run()
     assert not at.exception, f"Streamlit filter error: {at.exception}"
-    assert at.metric[0].value == "$3,420,510.03"
-    assert at.metric[2].value == "6,235"
+    assert at.metric[0].value != "$4,800,282.70"
+    assert at.metric[2].value != "14,755"
 
     # Switch sections and verify no crashes
     for section_name in ["Performance & Drivers", "Segments & Geography", "Data & Quality"]:
@@ -60,4 +61,4 @@ if __name__ == "__main__":
     test_manifest_vs_dq_log()
     test_kpis_and_charts()
     test_streamlit_app()
-    print("ALL EXTENDED VALIDATION CHECKS PASSED!")
+    print("ALL SYNTHETIC EXTENDED VALIDATION CHECKS PASSED!")

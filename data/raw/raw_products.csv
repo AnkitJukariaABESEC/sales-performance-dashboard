@@ -1,0 +1,41 @@
+product_id,product_category,sub_category,product_name,base_unit_price,unit_cost
+1,Electronics,Audio,Wireless Noise-Canceling Headphones,179.99,98.0
+2,Electronics,Computers,14-inch Ultrabook Pro,899.0,590.0
+3,Electronics,Mobile,Smart Fitness Watch X2,229.5,125.0
+4,Electronics,Accessories,USB-C GaN Fast Charger,49.99,21.0
+5,Electronics,Display,27-inch 4K IPS Monitor,349.0,210.0
+6,Home & Kitchen,Appliances,Espresso Barista Machine,279.0,155.0
+7,Home & Kitchen,Cookware,Cast Iron Dutch Oven,119.0,62.0
+8,Home & Kitchen,Bedding,Organic Cotton Sheet Set,89.5,40.0
+9,Home & Kitchen,Lighting,Smart Ambient Floor Lamp,109.0,52.0
+10,Home & Kitchen,Storage,Modular Pantry Organizer Set,59.0,25.0
+11,Apparel,Outerwear,All-Weather Parka Jacket,149.0,68.0
+12,Apparel,Footwear,Trail Running Sneakers,118.0,54.0
+13,Apparel,Casual,Merino Wool Crew Sweater,84.0,38.0
+14,Apparel,Activewear,Compression Training Leggings,64.0,27.0
+15,Apparel,Formal,Tailored Linen Blazer,165.0,76.0
+16,Sports & Outdoors,Fitness,Adjustable Dumbbell Pair,215.0,118.0
+17,Sports & Outdoors,Camping,4-Person Dome Tent,189.0,96.0
+18,Sports & Outdoors,Cycling,Commuter Bike Helmet,74.0,33.0
+19,Sports & Outdoors,Yoga,Eco-Grip Cork Yoga Mat,54.0,22.0
+20,Sports & Outdoors,Hydration,Insulated Steel Flask 32oz,34.0,13.0
+21,Beauty & Personal Care,Skincare,Vitamin C Brightening Serum,46.0,15.0
+22,Beauty & Personal Care,Haircare,Ionic Ceramic Hair Dryer,95.0,44.0
+23,Beauty & Personal Care,Grooming,Precision Beard Trimmer Kit,68.0,30.0
+24,Beauty & Personal Care,Fragrance,Botanical Eau de Parfum,112.0,42.0
+25,Beauty & Personal Care,Bath,Aromatherapy Spa Gift Box,52.0,21.0
+26,Books & Media,Technical,Data Analytics & SQL Handbook,58.0,24.0
+27,Books & Media,Fiction,Modern Sci-Fi Hardcover Set,44.0,18.0
+28,Books & Media,Business,Product Strategy Playbook,36.0,14.0
+29,Books & Media,Audio Media,Vinyl Collector Edition LP,42.0,19.0
+30,Books & Media,Academic,Linear Algebra Workbook,49.0,20.0
+31,Toys & Games,STEM,Programmable Robotics Kit,129.0,66.0
+32,Toys & Games,Board Games,Strategy Tabletop Game,48.0,20.0
+33,Toys & Games,Building,Architecture Brick Set 1200pc,89.0,43.0
+34,Toys & Games,Puzzles,Wooden 3D Mechanical Puzzle,39.0,16.0
+35,Toys & Games,Plush,Organic Plush Dino Companion,28.0,11.0
+36,Office Supplies,Furniture,Ergonomic Mesh Task Chair,265.0,142.0
+37,Office Supplies,Stationery,Fountain Pen & Leather Journal,45.0,18.0
+38,Office Supplies,Desk Tech,Dual-Arm Monitor Stand,78.0,37.0
+39,Office Supplies,Paper,Recycled Copy Paper Case,42.0,21.0
+40,Office Supplies,Organization,Acoustic Desk Partition,92.0,45.0

@@ -1,17 +1,18 @@
 {
-  "primary_dataset": {
-    "raw_rows": 100000,
-    "clean_rows": 90000,
-    "quarantined_rows": 10000,
-    "duplicates_removed": 0,
-    "raw_total_sales": 49515372.53,
-    "clean_total_sales": 49515372.53,
-    "variance_pct": 0.0
-  },
-  "qa_batch": {
-    "qa_raw_rows": 510,
-    "qa_cleaned_rows": 468,
-    "qa_excluded_rows": 32,
-    "qa_retained_pending_cancelled": 25
+  "raw_row_count": 15150,
+  "deduplicated_row_count": 15000,
+  "clean_row_count": 14755,
+  "quarantined_excluded_count": 245,
+  "retained_pending_cancelled_count": 1218,
+  "duplicates_removed": 150,
+  "completed_orders": 12652,
+  "completed_gross_sales": 5085369.81,
+  "completed_net_sales": 4800282.7,
+  "completed_discount": 285087.11,
+  "status_breakdown": {
+    "Completed": 12652,
+    "Returned": 885,
+    "Cancelled": 614,
+    "Pending": 604
   }
 }
