@@ -1,0 +1,66 @@
+erDiagram
+    FACT_SALES {
+        VARCHAR2 sales_id PK
+        NUMBER date_key FK
+        NUMBER product_id FK
+        NUMBER region_id FK
+        NUMBER segment_id FK
+        NUMBER rep_id FK
+        NUMBER sales_amount
+        NUMBER discount_amount
+        NUMBER net_sales
+        NUMBER customer_age
+    }
+
+    DIM_DATE {
+        NUMBER date_key PK
+        DATE full_date
+        NUMBER year_num
+        NUMBER quarter_num
+        NUMBER month_num
+        VARCHAR2 month_name
+        VARCHAR2 year_month
+        VARCHAR2 day_of_week
+        NUMBER is_weekend
+    }
+
+    DIM_PRODUCT {
+        NUMBER product_id PK
+        VARCHAR2 product_category
+    }
+
+    DIM_REGION {
+        NUMBER region_id PK
+        VARCHAR2 sales_region
+        VARCHAR2 region_group
+    }
+
+    DIM_CUSTOMER_SEGMENT {
+        NUMBER segment_id PK
+        VARCHAR2 customer_gender
+        VARCHAR2 age_group
+    }
+
+    DIM_SALES_REP {
+        NUMBER rep_id PK
+        VARCHAR2 sales_representative
+    }
+
+    STG_SALES_RAW {
+        NUMBER raw_row_num
+        VARCHAR2 sales_id
+        VARCHAR2 product_category
+        NUMBER sales_amount
+        NUMBER discount_amount
+        VARCHAR2 sales_region
+        VARCHAR2 date_of_sale
+        NUMBER customer_age
+        VARCHAR2 customer_gender
+        VARCHAR2 sales_representative
+    }
+
+    DIM_DATE ||--o{ FACT_SALES : "date_key"
+    DIM_PRODUCT ||--o{ FACT_SALES : "product_id"
+    DIM_REGION ||--o{ FACT_SALES : "region_id"
+    DIM_CUSTOMER_SEGMENT ||--o{ FACT_SALES : "segment_id"
+    DIM_SALES_REP ||--o{ FACT_SALES : "rep_id"

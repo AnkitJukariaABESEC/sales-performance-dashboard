@@ -1,9 +1,12 @@
 // ============================================================================
-// DAX Measures for Sales Performance Dashboard (.pbix)
+// DAX Measures for 3-Page Sales Performance Dashboard (.pbix)
 // ============================================================================
 
 Total Gross Sales =
 SUM(fact_sales[sales_amount])
+
+Total Net Sales =
+SUM(fact_sales[net_sales])
 
 Total Orders =
 DISTINCTCOUNT(fact_sales[sales_id])
@@ -11,14 +14,23 @@ DISTINCTCOUNT(fact_sales[sales_id])
 Average Order Value =
 DIVIDE([Total Gross Sales], [Total Orders], 0)
 
+Median Order Value =
+MEDIAN(fact_sales[sales_amount])
+
 Total Discount =
 SUM(fact_sales[discount_amount])
 
-Total Net Sales =
-SUM(fact_sales[net_sales])
-
 Avg Discount Rate % =
 DIVIDE([Total Discount], [Total Gross Sales], 0)
+
+Net Retention % =
+DIVIDE([Total Net Sales], [Total Gross Sales], 0)
+
+Active Selling Days =
+DISTINCTCOUNT(fact_sales[date_key])
+
+Daily Run-Rate Sales =
+DIVIDE([Total Gross Sales], [Active Selling Days], 0)
 
 Prior Month Gross Sales =
 CALCULATE(
@@ -50,3 +62,12 @@ RANKX(
     DESC,
     DENSE
 )
+
+Top 10 Categories Share % =
+VAR Top10Sales =
+    CALCULATE(
+        [Total Gross Sales],
+        TOPN(10, ALLSELECTED(dim_product[product_category]), [Total Gross Sales], DESC)
+    )
+RETURN
+DIVIDE(Top10Sales, [Total Gross Sales], 0)

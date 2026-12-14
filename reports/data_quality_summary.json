@@ -1,0 +1,17 @@
+{
+  "primary_dataset": {
+    "raw_rows": 100000,
+    "clean_rows": 90000,
+    "quarantined_rows": 10000,
+    "duplicates_removed": 0,
+    "raw_total_sales": 49515372.53,
+    "clean_total_sales": 49515372.53,
+    "variance_pct": 0.0
+  },
+  "qa_batch": {
+    "qa_raw_rows": 510,
+    "qa_cleaned_rows": 468,
+    "qa_excluded_rows": 32,
+    "qa_retained_pending_cancelled": 25
+  }
+}

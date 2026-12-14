@@ -1,0 +1,13 @@
+source,issue,rule_applied,rows_affected
+sales_100k.csv,redundant_index_column,Drop Unnamed: 0 CSV export index,1
+sales_100k.csv,incomplete_null_measure_rows,Quarantine rows missing Sales_Amount/Discount/Age/Gender without synthetic imputation,10000
+qa_injected_batch,duplicate_records,Drop exact duplicate rows keeping first occurrence,10
+qa_injected_batch,legitimately_empty_status_rows,Retain Pending/Cancelled rows with NULL outcome measures (not treated as errors),25
+qa_injected_batch,missing_non_key_demographics,Fill missing Customer_Gender with Unknown; keep missing Customer_Age as NaN (separate from 0),20
+qa_injected_batch,inconsistent_category_labels,"Trim whitespace, normalize case, and map known typos (e.g. Elctronics -> Electronics)",18
+qa_injected_batch,invalid_categorical_values,Quarantine unknown Product_Category; coerce invalid Customer_Gender to Unknown,8
+qa_injected_batch,incorrect_date_formats,Parse mixed formats to ISO YYYY-MM-DD; exclude unparseable Date_of_Sale,15
+qa_injected_batch,ship_date_before_order_date,Clear invalid Ship_Date earlier than Date_of_Sale to NULL,10
+qa_injected_batch,impossible_numeric_values,Exclude non-positive Completed Sales_Amount/negative Discount; null out-of-range Customer_Age,18
+qa_injected_batch,orphan_foreign_keys,Quarantine rows whose Product_ID or Region_ID fails referential integrity,10
+qa_injected_batch,inconsistent_flag_encodings,Standardize Y/N/1/0/True/False/yes/no to Boolean True/False,20

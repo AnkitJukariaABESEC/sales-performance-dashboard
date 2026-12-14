@@ -4,6 +4,7 @@ __pycache__/
 *.dsc
 .DS_Store
 Thumbs.db
+.ipynb_checkpoints/
 
 # GitHub rejects single files > 100 MB (demo video is 166.7 MB)
 demo video/*.mp4

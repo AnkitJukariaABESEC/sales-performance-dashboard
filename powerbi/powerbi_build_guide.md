@@ -1,47 +1,47 @@
-# Power BI Desktop Build Guide (`.pbix`)
+# Power BI Desktop 3-Page Build Guide (`.pbix`)
 
-Because `.pbix` is a proprietary Power BI Desktop binary format, use this checklist to assemble and save `powerbi/Sales_Performance_Dashboard.pbix` in Power BI Desktop (connected either to Oracle Database or directly to `data/star_schema/*.csv`).
+An existing single-page `.pbix` (`powerbi/Sales_Performance_Dashboard.pbix`) is already built and verified in this repository. Use this guide to extend it into the full **3-Page Executive Report** (or rebuild cleanly from `data/clean/*.csv`).
 
-## 1. Load Data & Theme
-1. Open **Power BI Desktop**.
-2. **View -> Themes -> Browse for themes** -> select `powerbi/theme.json`.
-3. **Get Data**:
-   * **Option A (Oracle):** Connect to Oracle Database (`localhost:1521/FREEPDB1`) and import `DIM_DATE`, `DIM_PRODUCT`, `DIM_REGION`, `DIM_CUSTOMER_SEGMENT`, `DIM_SALES_REP`, `FACT_SALES`.
-   * **Option B (Star Schema CSVs):** Import all 6 CSVs from `data/star_schema/` (see `powerbi/power_query.m` for typed columns).
-4. In **Model View**, verify `1-to-Many` single-direction relationships from all 5 dimension tables to `fact_sales`:
-   * `dim_date[date_key]` -> `fact_sales[date_key]`
-   * `dim_product[product_id]` -> `fact_sales[product_id]`
-   * `dim_region[region_id]` -> `fact_sales[region_id]`
-   * `dim_customer_segment[segment_id]` -> `fact_sales[segment_id]`
-   * `dim_sales_rep[rep_id]` -> `fact_sales[rep_id]`
-5. Mark `dim_date` as the **Date Table** using `dim_date[full_date]`.
+---
 
-## 2. Create Measures & Hierarchies
-1. Create a `_Measures` table (or add measures to `fact_sales`) from `powerbi/dax_measures.dax`.
-2. Create **Drill-Down Hierarchies**:
+## 1. Data Model & Theme Setup
+1. Open **Power BI Desktop** (`powerbi/Sales_Performance_Dashboard.pbix` or a new Blank Report).
+2. Apply theme: **View -> Themes -> Browse for themes** -> select `powerbi/theme.json`.
+3. Import all 6 Star Schema tables from `data/clean/` (or `data/star_schema/`): `fact_sales.csv`, `dim_date.csv`, `dim_product.csv`, `dim_region.csv`, `dim_customer_segment.csv`, `dim_sales_rep.csv` (see `powerbi/power_query.m`).
+4. Verify `1-to-Many` relationships in **Model View** (`date_key`, `product_id`, `region_id`, `segment_id`, `rep_id`) and mark `dim_date` as the **Date Table** on `full_date`.
+5. Create hierarchies for drill-down:
    * **Date Hierarchy:** `year_num` -> `quarter_num` -> `year_month` -> `full_date`
    * **Region Hierarchy:** `region_group` -> `sales_region`
+6. Add all measures from `powerbi/dax_measures.dax` into `_Measures` and format currencies (`$`, 2 decimals), counts (`#,##0`), and percentages (`0.00%`).
 
-## 3. Build Visuals (Satisfies All Acceptance Criteria)
-* **Top KPI Row (6 KPI Cards — exceeds >= 5):**
-  * `Total Gross Sales` (\$49.52M)
-  * `Total Net Sales` (\$47.27M)
-  * `Total Orders` (90,000)
-  * `Average Order Value` (\$550.17)
-  * `Total Discount` (\$2.24M)
-  * `Avg Discount Rate %` (4.53%)
-* **Slicers Panel (4 Slicers — exceeds >= 3):**
-  1. **Region Group** (`dim_region[region_group]`) — required Region slicer
-  2. **Product Category** (`dim_product[product_category]`)
-  3. **Year-Month** (`dim_date[year_month]`)
-  4. **Customer Gender** (`dim_customer_segment[customer_gender]`)
-* **Main Charts (with Drill-Down):**
-  1. **Monthly Sales Trend:** Line & Clustered Column Chart (`Date Hierarchy` on X-axis, `Total Gross Sales` + `Total Orders` / `MoM Sales Growth %`).
-  2. **Regional Sales Breakdown:** Horizontal Bar Chart (`Region Hierarchy` on Y-axis, `Total Gross Sales` on X-axis; drill down from `region_group` to top `sales_region` localities).
-  3. **Top 10 Product Categories:** Horizontal Bar Chart (`dim_product[product_category]` filtered via Top N = 10 by `Total Gross Sales`).
-  4. **Customer Segment Matrix:** Heatmap/Matrix (`age_group` x `customer_gender` showing `Total Gross Sales` and `Average Order Value`).
+---
 
-## 4. Save & Verify
-* Save as `powerbi/Sales_Performance_Dashboard.pbix`.
-* Confirm `Total Gross Sales` card displays **\$49,515,372.53** (0.000% variance vs CSV and Oracle).
-* Test the **Region** slicer (e.g., `North`) and Date/Region drill-down arrows.
+## 2. Shared Slicers Panel (Sync Across All 3 Pages)
+Add 5 slicers (using **View -> Sync slicers** across Pages 1–3):
+1. **Date Range / Month:** `dim_date[year_month]`
+2. **Region Group:** `dim_region[region_group]`
+3. **Product Category:** `dim_product[product_category]`
+4. **Customer Gender:** `dim_customer_segment[customer_gender]`
+5. **Age Group:** `dim_customer_segment[age_group]`
+
+---
+
+## 3. Three-Page Report Layout
+
+### Page 1: Executive Overview
+* **4–6 KPI Cards (Top Row):** `Total Gross Sales` (`$49.52M`), `Total Net Sales` (`$47.27M`), `Total Orders` (`90,000`), `Average Order Value` (`$550.17`), `Avg Discount Rate %` (`4.53%`), `Daily Run-Rate Sales` (`$194.94K`).
+* **Trend Chart:** Line & Clustered Column (`Date Hierarchy` on X-axis; `Total Gross Sales` + `Daily Run-Rate Sales`).
+* **3 Breakdown Charts:**
+  1. Top 10 Product Categories (Horizontal Bar, Top N = 10 by `Total Gross Sales`)
+  2. Regional Sales by `Region Hierarchy` (Horizontal Bar with drill-down to `sales_region`)
+  3. Weekday vs Weekend Sales Donut (`dim_date[is_weekend]`)
+
+### Page 2: Performance and Drivers
+* **MoM Sales Growth (%) Waterfall / Bar Chart:** `dim_date[year_month]` vs `MoM Sales Growth %`
+* **Driver Scatter Plot:** `Avg Discount Rate %` (X) vs `Average Order Value` (Y) sized by `Total Orders` across `product_category`
+* **Top 5 vs Bottom 5 Category Ranking Table:** `product_category`, `Category Sales Rank`, `Total Gross Sales`, `Net Retention %`, `Avg Discount Rate %`
+
+### Page 3: Segments and Details
+* **Customer Segment Matrix/Heatmap:** `dim_customer_segment[age_group]` (rows) x `customer_gender` (columns) showing `Total Gross Sales` and `Average Order Value`
+* **Geography Detail Chart:** `dim_region[region_group]` -> `sales_region` (Top 15 localities)
+* **Detail Transaction / Rep Table:** `sales_id`, `full_date`, `product_category`, `region_group`, `sales_region`, `sales_representative`, `sales_amount`, `discount_amount`, `net_sales`

@@ -1,0 +1,13 @@
+source,issue,rows_injected
+sales_100k.csv,incomplete_null_measure_rows,10000
+sales_100k.csv,redundant_index_column,1
+qa_injected_batch,legitimately_empty_status_rows,25
+qa_injected_batch,missing_non_key_demographics,20
+qa_injected_batch,inconsistent_category_labels,18
+qa_injected_batch,invalid_categorical_values,8
+qa_injected_batch,incorrect_date_formats,15
+qa_injected_batch,ship_date_before_order_date,10
+qa_injected_batch,impossible_numeric_values,18
+qa_injected_batch,orphan_foreign_keys,10
+qa_injected_batch,inconsistent_flag_encodings,20
+qa_injected_batch,duplicate_records,10
